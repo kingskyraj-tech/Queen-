@@ -1,114 +1,211 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Queen, your routine assistant</title>
-<meta name="claude:search" content="A daily routine planner with an AI assistant called Queen. Add tasks with times, tick them off, and ask Queen to change the plan for you.">
-<style>
-:root{color-scheme:light;--bg:#f3f0fa;--card:#fff;--ink:#24163f;--mute:#6b607f;--main:#5b2a9d;--on:#fff;--gold:#e3a81b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171024;--card:#241a38;--ink:#f1ecfa;--mute:#b3a7c9;--main:#b794f4;--on:#1d1230}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#171024;--card:#241a38;--ink:#f1ecfa;--mute:#b3a7c9;--main:#b794f4;--on:#1d1230}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:1rem}
-h1{margin:0;color:var(--main);font:700 2.2rem Georgia,serif}
-h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
-p{margin:.3rem 0;color:var(--mute)}
-#now{background:var(--card);border-left:6px solid var(--gold);border-radius:8px;padding:.8rem;margin-top:1rem}
-ul{list-style:none;margin:0;padding:0}
-li{display:flex;gap:.6rem;align-items:center;background:var(--card);border-radius:8px;padding:.5rem .7rem;margin-bottom:.4rem}
-li span{flex:1;overflow-wrap:anywhere}
-li.done span{text-decoration:line-through;color:var(--mute)}
-input,button{font:inherit;border-radius:8px;border:1px solid var(--mute);padding:.5rem;background:var(--card);color:var(--ink)}
-input[type=checkbox]{width:1.3rem;height:1.3rem;accent-color:var(--main)}
-button{background:var(--main);color:var(--on);border:0}
-li button{background:none;color:var(--mute)}
-form{display:flex;gap:.4rem}
-form input:not([type=time]){flex:1;min-width:0}
-#reply{white-space:pre-wrap;background:var(--card);border-radius:8px;padding:.8rem;margin-top:.5rem;color:var(--ink)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queen AI Agent</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f6f3fb; color: #222; padding: 16px; max-width: 500px; margin: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { color: #6a1b9a; font-size: 26px; display: flex; align-items: center; gap: 6px; }
+    .subtitle { font-size: 13px; color: #666; margin-bottom: 14px; }
+    .key-btn { background: #ede7f6; color: #6a1b9a; border: 1px solid #d1c4e9; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .next-box { background: #fff; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 10px; margin-bottom: 18px; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    h2 { font-size: 16px; margin-bottom: 10px; color: #222; }
+    .task-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .task { background: #fff; padding: 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .task-left { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    .task.done span { text-decoration: line-through; color: #999; }
+    .del-btn { background: none; border: none; color: #888; font-size: 16px; cursor: pointer; padding: 4px; }
+    .add-row { display: flex; gap: 6px; margin-bottom: 22px; }
+    input[type="time"], input[type="text"], input[type="password"] { padding: 10px; border: 1px solid #ccc; border-radius: 10px; font-size: 14px; background: #fff; }
+    .add-row input[type="text"] { flex: 1; }
+    .primary-btn { background: #6a1b9a; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .chat-box { background: #fff; border-radius: 12px; padding: 12px; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .msg { padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; max-width: 88%; white-space: pre-wrap; }
+    .msg.user { background: #6a1b9a; color: #fff; align-self: flex-end; }
+    .msg.ai { background: #f3e5f5; color: #222; align-self: flex-start; }
+    .chat-input { display: flex; gap: 6px; }
+    .chat-input input { flex: 1; }
+    .note { font-size: 11px; color: #777; text-align: center; margin-top: 12px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: #fff; padding: 20px; border-radius: 14px; width: 100%; max-width: 360px; }
+    .modal-content h3 { margin-bottom: 8px; color: #6a1b9a; }
+    .modal-content p { font-size: 12px; color: #555; margin-bottom: 12px; }
+    .modal-content input { width: 100%; margin-bottom: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
 </head>
 <body>
-<main>
-<h1>♛ Queen</h1>
-<p>Your routine, one task at a time.</p>
-<div id="now" role="status"></div>
 
-<h2>Today</h2>
-<ul id="list"></ul>
-<form id="add">
-<input type="time" id="time" required aria-label="Time">
-<input id="task" required placeholder="New task" aria-label="Task">
-<button>Add</button>
-</form>
+  <header>
+    <h1>👑 Queen</h1>
+    <button class="key-btn" onclick="openModal()">⚙️ API Key</button>
+  </header>
+  <p class="subtitle">Your routine, one task at a time.</p>
 
-<h2>Ask Queen anything</h2>
-<form id="chat">
-<input id="msg" required placeholder="Ask a question or change a task" aria-label="Message to Queen">
-<button id="send">Send</button>
-</form>
-<div id="reply" hidden></div>
-<p>Alerts show only while this page is open. For a sure reminder, set a phone alarm.</p>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const today=()=>new Date().toDateString();
-let tasks=[{time:"07:00",name:"Wake up and drink water",done:false},{time:"09:00",name:"Work or study",done:false},{time:"18:00",name:"Exercise",done:false},{time:"22:30",name:"Sleep",done:false}];
-let day=today(),history=[],alerted="";
-try{const s=JSON.parse(localStorage.getItem("queen"));if(s){tasks=s.tasks;day=s.day}}catch(e){}
+  <div class="next-box" id="nextTaskBox">Next: Loading...</div>
 
-function save(){try{localStorage.setItem("queen",JSON.stringify({tasks,day}))}catch(e){}}
-function render(){
-  if(day!==today()){day=today();tasks.forEach(t=>t.done=false)}
-  tasks.sort((a,b)=>a.time.localeCompare(b.time));
-  $("list").textContent="";
-  tasks.forEach((t,i)=>{
-    const li=document.createElement("li"),c=document.createElement("input"),s=document.createElement("span"),x=document.createElement("button");
-    li.className=t.done?"done":"";
-    c.type="checkbox";c.checked=t.done;c.setAttribute("aria-label","Done: "+t.name);
-    c.onchange=()=>{t.done=c.checked;render()};
-    s.textContent=t.time+"  "+t.name;
-    x.textContent="✕";x.setAttribute("aria-label","Delete "+t.name);
-    x.onclick=()=>{tasks.splice(i,1);render()};
-    li.append(c,s,x);$("list").append(li);
-  });
-  save();tick();
-}
-function tick(){
-  if(day!==today())return render();
-  const hm=new Date().toTimeString().slice(0,5);
-  const due=tasks.filter(t=>!t.done&&t.time<=hm).pop(),next=tasks.find(t=>!t.done&&t.time>hm);
-  $("now").textContent=due?"Now: "+due.name+" ("+due.time+")":next?"Next: "+next.name+" at "+next.time:"Nothing left for today.";
-  if(due&&due.time===hm&&alerted!==hm+due.name){alerted=hm+due.name;if(navigator.vibrate)navigator.vibrate(400)}
-}
-$("add").onsubmit=e=>{e.preventDefault();tasks.push({time:$("time").value,name:$("task").value,done:false});e.target.reset();render()};
+  <h2>Today</h2>
+  <div class="task-list" id="taskList"></div>
 
-const str={type:"string"};
-const tools=[
- {name:"add_task",description:"Add a task. time is 24-hour HH:MM.",inputSchema:{type:"object",properties:{time:str,name:str},required:["time","name"]},
-  execute({time,name}){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error("time must be HH:MM");tasks.push({time,name:String(name),done:false});render();return"added"}},
- {name:"remove_task",description:"Remove the task with this exact name.",inputSchema:{type:"object",properties:{name:str},required:["name"]},
-  execute({name}){const i=tasks.findIndex(t=>t.name===name);if(i<0)throw new Error("not found");tasks.splice(i,1);render();return"removed"}}
-];
-let sample=null;
-(async()=>{
-  try{sample=await window.claude.use("sample")}catch(e){}
-  if(!sample){$("send").disabled=true;say("Queen's chat isn't available here. You can still add and tick tasks.")}
-})();
-function say(t){$("reply").hidden=false;$("reply").textContent=t}
-$("chat").onsubmit=async e=>{
-  e.preventDefault();
-  if(!sample)return;
-  const q=$("msg").value;$("send").disabled=true;say("Queen is thinking…");
-  const prompt="You are Queen, a warm, helpful assistant who manages the user's daily routine and also answers any other question: study, work, cooking, general knowledge, writing, advice. Answer the question directly first, briefly unless detail is needed. You have no live web access, so say when something may be out of date. Reply in the user's language, in plain text. Change the routine only with the tools. To move a task, remove it and add it again. You can't set phone alarms or control other apps. Now: "+new Date().toString()+"\nRoutine: "+JSON.stringify(tasks)+"\nEarlier chat: "+JSON.stringify(history.slice(-6))+"\nUser: "+q;
-  try{
-    const r=await sample(prompt,{tools,cache:false,onText:({text})=>say(text)});
-    say(r.text);history.push({user:q,queen:r.text});$("msg").value="";
-  }catch(err){say("Queen couldn't answer. Please try again in a moment.")}
-  $("send").disabled=false;
-};
-render();setInterval(tick,20000);
-</script>
+  <div class="add-row">
+    <input type="time" id="taskTime" />
+    <input type="text" id="taskText" placeholder="New task" />
+    <button class="primary-btn" onclick="addTask()">Add</button>
+  </div>
+
+  <h2>Ask Queen anything</h2>
+  <div class="chat-box" id="chatBox">
+    <div class="msg ai">Namaste! Main Queen hoon. Apni Gemini API key set karke mujhse kuch bhi poochein ya apna routine manage karein.</div>
+  </div>
+  <div class="chat-input">
+    <input type="text" id="userQuery" placeholder="Ask Queen in Hindi or English..." onkeypress="if(event.key==='Enter') askQueen()" />
+    <button class="primary-btn" onclick="askQueen()" id="sendBtn">Send</button>
+  </div>
+
+  <p class="note">Alerts show only while this app is open. For a sure reminder, set a phone alarm.</p>
+
+  <!-- API Key Modal -->
+  <div class="modal" id="keyModal">
+    <div class="modal-content">
+      <h3>Gemini API Key</h3>
+      <p>Google AI Studio (aistudio.google.com) se apni free Gemini API key yahan paste karein. Yeh sirf aapke phone mein save rahegi.</p>
+      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+      <div class="modal-actions">
+        <button class="key-btn" onclick="closeModal()">Cancel</button>
+        <button class="primary-btn" onclick="saveKey()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('queen_tasks')) || [
+      { time: '07:00', text: 'Wake up and drink water', done: false },
+      { time: '09:00', text: 'Work or study', done: false },
+      { time: '18:00', text: 'Exercise', done: false },
+      { time: '22:30', text: 'Sleep', done: false }
+    ];
+
+    function saveTasks() {
+      tasks.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+      localStorage.setItem('queen_tasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+      tasks.forEach((t, i) => {
+        const div = document.createElement('div');
+        div.className = 'task' + (t.done ? ' done' : '');
+        div.innerHTML = `
+          <div class="task-left" onclick="toggleTask(${i})">
+            <input type="checkbox" ${t.done ? 'checked' : ''} />
+            <span>${t.time ? t.time + ' ' : ''}${t.text}</span>
+          </div>
+          <button class="del-btn" onclick="deleteTask(${i})">✕</button>
+        `;
+        list.appendChild(div);
+      });
+      const next = tasks.find(t => !t.done);
+      document.getElementById('nextTaskBox').innerText = next
+        ? `Next: ${next.text}${next.time ? ' at ' + next.time : ''}`
+        : 'All tasks completed for today! 🎉';
+    }
+
+    function addTask() {
+      const time = document.getElementById('taskTime').value;
+      const text = document.getElementById('taskText').value.trim();
+      if (!text) return;
+      tasks.push({ time, text, done: false });
+      document.getElementById('taskText').value = '';
+      document.getElementById('taskTime').value = '';
+      saveTasks();
+    }
+
+    function toggleTask(i) {
+      tasks[i].done = !tasks[i].done;
+      saveTasks();
+    }
+
+    function deleteTask(i) {
+      tasks.splice(i, 1);
+      saveTasks();
+    }
+
+    function openModal() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem('queen_gemini_key') || '';
+      document.getElementById('keyModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('keyModal').style.display = 'none';
+    }
+
+    function saveKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (key) localStorage.setItem('queen_gemini_key', key);
+      closeModal();
+      appendMsg('API Key save ho gayi! Ab aap mujhse kuch bhi pooch sakte hain.', 'ai');
+    }
+
+    function appendMsg(text, sender) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.innerText = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askQueen() {
+      const input = document.getElementById('userQuery');
+      const query = input.value.trim();
+      if (!query) return;
+
+      const apiKey = localStorage.getItem('queen_gemini_key');
+      if (!apiKey) {
+        appendMsg('Pehle upar "⚙️ API Key" button par click karke apni free Gemini API key daalein.', 'ai');
+        openModal();
+        return;
+      }
+
+      appendMsg(query, 'user');
+      input.value = '';
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+      sendBtn.innerText = '...';
+
+      const routineSummary = tasks.map(t => `${t.time || 'Anytime'} - ${t.text} (${t.done ? 'Done' : 'Pending'})`).join('\n');
+      const systemPrompt = `You are Queen, a helpful and friendly AI personal assistant. Reply concisely in the same language the user asks (Hindi, Hinglish, or English). Here is the user's routine for today:\n${routineSummary}\n\nUser question: ${query}`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: systemPrompt }] }]
+          })
+        });
+        const data = await res.json();
+        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+          appendMsg(data.candidates[0].content.parts[0].text, 'ai');
+        } else if (data.error) {
+          appendMsg('Error: ' + data.error.message, 'ai');
+        } else {
+          appendMsg('Jawab nahi mil paya, kripya dobara koshish karein.', 'ai');
+        }
+      } catch (e) {
+        appendMsg('Internet ya API connection error. Kripya apna network aur API key check karein.', 'ai');
+      }
+
+      sendBtn.disabled = false;
+      sendBtn.innerText = 'Send';
+    }
+
+    renderTasks();
+  </script>
 </body>
 </html>
