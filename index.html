@@ -3,349 +3,256 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Queen AI Companion</title>
+  <title>Queen AI</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #f5f0f9; color: #2e1a47; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    header { background: #6a1b9a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(106, 27, 154, 0.15); z-index: 10; }
-    header h1 { font-size: 20px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
-    .status-badge { background: #e1bee7; color: #4a148c; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
-    .status-badge .dot { width: 6px; height: 6px; background: #4caf50; border-radius: 50%; }
-    main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 76px; }
-    .tab-content { display: none; height: 100%; }
-    .tab-content.active { display: flex; flex-direction: column; }
-    .avatar-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; flex: 1; display: flex; flex-direction: column; min-height: 320px; }
-    .avatar-img-wrapper { position: relative; width: 100%; flex: 1; min-height: 240px; background: #e0d5ec; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .avatar-img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-    .talking-waves { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(106, 27, 154, 0.85); padding: 8px 16px; border-radius: 20px; color: #fff; font-size: 12px; }
-    .avatar-info { padding: 14px; text-align: center; border-top: 1px solid #f0e6f7; }
-    .avatar-info h2 { font-size: 18px; color: #6a1b9a; margin-bottom: 4px; }
-    .avatar-info p { font-size: 13px; color: #666; font-style: italic; }
-    .home-next-task { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px 14px; border-radius: 10px; margin-top: 10px; font-size: 13px; text-align: left; }
-    .quick-voice-btn { width: 68px; height: 68px; background: #6a1b9a; border-radius: 50%; color: #fff; border: none; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; box-shadow: 0 4px 12px rgba(106, 27, 154, 0.4); margin: 12px auto; }
-    .quick-voice-btn.listening { background: #e53935; }
-    .chat-box { flex: 1; background: #fff; border-radius: 16px; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 10px; max-height: calc(100vh - 210px); }
-    .msg { padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; max-width: 85%; word-wrap: break-word; white-space: pre-wrap; }
-    .msg.user { background: #6a1b9a; color: #fff; align-self: flex-end; }
-    .msg.ai { background: #f1e8f7; color: #2e1a47; align-self: flex-start; }
-    .msg.error { background: #ffebee; color: #c62828; font-size: 12px; align-self: center; text-align: center; width: 90%; border-radius: 8px; }
-    .chat-input-row { display: flex; gap: 8px; align-items: center; }
-    .chat-input-row input { flex: 1; padding: 12px 14px; border: 1px solid #d1c4e9; border-radius: 22px; font-size: 14px; background: #fff; }
-    .send-btn, .mic-icon-btn { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; }
-    .send-btn { background: #6a1b9a; color: #fff; font-size: 16px; }
-    .mic-icon-btn { background: #ede7f6; color: #6a1b9a; border: 1px solid #d1c4e9; font-size: 18px; }
-    .routine-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #6a1b9a; }
-    .add-task-box { background: #fff; padding: 12px; border-radius: 14px; margin-bottom: 14px; display: flex; gap: 6px; }
-    .add-task-box input[type="time"] { width: 95px; padding: 8px; border: 1px solid #d1c4e9; border-radius: 8px; }
-    .add-task-box input[type="text"] { flex: 1; padding: 8px 10px; border: 1px solid #d1c4e9; border-radius: 8px; }
-    .task-list { display: flex; flex-direction: column; gap: 8px; }
-    .task-item { background: #fff; padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; }
-    .task-left { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-    .task-item.done span { text-decoration: line-through; color: #888; }
-    .task-del { background: none; border: none; color: #b71c1c; font-size: 16px; cursor: pointer; padding: 4px; }
-    .settings-card { background: #fff; padding: 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .setting-item { display: flex; flex-direction: column; gap: 6px; }
-    .setting-item label { font-size: 13px; font-weight: 600; color: #6a1b9a; }
-    .setting-item input, .setting-item select { padding: 10px; border: 1px solid #d1c4e9; border-radius: 10px; font-size: 14px; background: #fff; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0e6f7; }
-    .btn-save-setting { background: #6a1b9a; color: #fff; border: none; padding: 11px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; }
-    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #e1bee7; z-index: 100; }
-    .nav-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #8e80a3; font-size: 11px; font-weight: 600; border: none; background: none; cursor: pointer; }
-    .nav-item.active { color: #6a1b9a; }
-    .nav-icon { font-size: 20px; }
+    header { background: #6a1b9a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 20px; }
+    .badge { background: #e1bee7; color: #4a148c; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+    main { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 72px; }
+    .tab { display: none; flex-direction: column; height: 100%; }
+    .tab.active { display: flex; }
+
+    /* Animated Avatar Card */
+    .avatar-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.08); text-align: center; }
+    .avatar-wrap { position: relative; width: 100%; height: 340px; overflow: hidden; background: #ede7f6; }
+    .avatar-img {
+      width: 100%; height: 100%; object-fit: cover; object-position: top;
+      animation: breathe 3.8s ease-in-out infinite;
+      transform-origin: center bottom;
+      transition: filter 0.2s;
+    }
+    .avatar-wrap.speaking .avatar-img {
+      animation: talkBounce 0.45s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 12px #ab47bc);
+    }
+    .waves {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: none; align-items: center; gap: 5px;
+      background: rgba(106, 27, 154, 0.9); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+    .avatar-wrap.speaking .waves { display: flex; }
+    .bar { width: 4px; height: 12px; background: #fff; border-radius: 2px; animation: wave 0.5s infinite alternate; }
+    .bar:nth-child(2) { animation-delay: 0.15s; height: 18px; }
+    .bar:nth-child(3) { animation-delay: 0.3s; height: 10px; }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.03) translateY(-3px); }
+    }
+    @keyframes talkBounce {
+      0% { transform: scale(1.03) translateY(0) rotate(-0.4deg); }
+      100% { transform: scale(1.06) translateY(-6px) rotate(0.4deg); }
+    }
+    @keyframes wave {
+      from { height: 5px; } to { height: 18px; }
+    }
+
+    .info { padding: 12px; }
+    .next-box { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; text-align: left; }
+    .quick-btn { background: #6a1b9a; color: #fff; border: none; padding: 12px 24px; border-radius: 24px; font-size: 14px; font-weight: 600; margin: 14px auto 0; display: block; cursor: pointer; }
+
+    /* Chat */
+    .chat-box { flex: 1; background: #fff; border-radius: 14px; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; max-height: calc(100vh - 200px); }
+    .msg { padding: 9px 13px; border-radius: 12px; font-size: 14px; max-width: 85%; line-height: 1.4; white-space: pre-wrap; }
+    .user { background: #6a1b9a; color: #fff; align-self: flex-end; }
+    .ai { background: #f1e8f7; color: #2e1a47; align-self: flex-start; }
+    .err { background: #ffebee; color: #c62828; font-size: 12px; align-self: center; }
+    .row { display: flex; gap: 6px; margin-bottom: 10px; }
+    input, select { padding: 10px; border: 1px solid #d1c4e9; border-radius: 10px; font-size: 14px; background: #fff; }
+    .btn { background: #6a1b9a; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+
+    /* Routine & Settings */
+    .task { background: #fff; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card { background: #fff; padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Bottom Nav */
+    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: #fff; border-top: 1px solid #e1bee7; display: flex; }
+    nav button { flex: 1; border: none; background: none; font-size: 11px; font-weight: 600; color: #7e6c96; cursor: pointer; }
+    nav button.active { color: #6a1b9a; background: #f3e5f5; }
   </style>
 </head>
 <body>
-
   <header>
     <h1>👑 Queen</h1>
-    <div class="status-badge">
-      <div class="dot"></div>
-      <span>Queen Active</span>
-    </div>
+    <span class="badge">● Active</span>
   </header>
 
   <main>
-    <div id="tab-home" class="tab-content active">
+    <div id="home" class="tab active">
       <div class="avatar-card">
-        <div class="avatar-img-wrapper">
-          <img src="queen_avatar.png" alt="Queen Avatar" class="avatar-img" />
-          <div id="speakingWaves" class="talking-waves">Queen bol rahi hai...</div>
+        <div class="avatar-wrap" id="avatarWrap">
+          <img src="queen_avatar.png" alt="Queen" class="avatar-img" />
+          <div class="waves"><div class="bar"></div><div class="bar"></div><div class="bar"></div><span>Bol rahi hai...</span></div>
         </div>
-        <div class="avatar-info">
-          <h2>Queen (AI Companion)</h2>
-          <p id="avatarStatus">"Namaste! Main Queen hoon, boliye kya madad karun?"</p>
-          <div class="home-next-task" id="homeNextTask">Next: Loading routine...</div>
+        <div class="info">
+          <h3 style="color:#6a1b9a">Queen AI</h3>
+          <p id="status" style="font-size:13px;color:#555;margin-top:4px">"Namaste! Main Queen hoon."</p>
+          <div class="next-box" id="nextBox">Next: Loading...</div>
         </div>
       </div>
-      <button class="quick-voice-btn" id="voiceButton" onclick="startVoiceInteraction()">🎙️</button>
-      <div style="text-align: center; font-size: 12px; color: #777;">बोलने के लिए माइक दबाएं</div>
+      <button class="quick-btn" onclick="testVoice()">🔊 Awaaz Test Karein</button>
     </div>
 
-    <div id="tab-chat" class="tab-content">
+    <div id="chat" class="tab">
       <div class="chat-box" id="chatBox">
-        <div class="msg ai">Namaste! Main Queen hoon. Mujhse kuch bhi poochein.</div>
+        <div class="msg ai">Namaste! Mujhse kuch bhi poochein.</div>
       </div>
-      <div class="chat-input-row">
-        <button class="mic-icon-btn" id="chatMicBtn" onclick="startChatVoice()">🎙️</button>
-        <input type="text" id="chatInput" placeholder="Apna sawaal likhein..." onkeypress="if(event.key==='Enter') sendChatMessage()" />
-        <button class="send-btn" onclick="sendChatMessage()" id="chatSendBtn">➤</button>
+      <div class="row">
+        <input id="q" style="flex:1" placeholder="Sawaal likhein..." onkeypress="if(event.key==='Enter') ask()" />
+        <button class="btn" id="sbtn" onclick="ask()">Send</button>
       </div>
     </div>
 
-    <div id="tab-routine" class="tab-content">
-      <div class="routine-title">Daily Tasks & Routine</div>
-      <div class="add-task-box">
-        <input type="time" id="newTaskTime" />
-        <input type="text" id="newTaskText" placeholder="Naya task likhein..." />
-        <button class="btn-save-setting" onclick="addNewTask()" style="padding: 8px 12px;">Add</button>
+    <div id="routine" class="tab">
+      <div class="row">
+        <input type="time" id="tt" />
+        <input id="tx" style="flex:1" placeholder="Naya task..." />
+        <button class="btn" onclick="addT()">Add</button>
       </div>
-      <div class="task-list" id="routineTaskList"></div>
+      <div id="tlist"></div>
     </div>
 
-    <div id="tab-settings" class="tab-content">
-      <div class="routine-title">Settings</div>
-      <div class="settings-card">
-        <div class="setting-item">
-          <label>Gemini API Key</label>
-          <input type="password" id="settingApiKey" placeholder="AIzaSy..." />
-        </div>
-        <div class="toggle-row">
-          <span>🔊 Voice Response (Awaaz)</span>
-          <input type="checkbox" id="settingVoiceToggle" checked style="width: 20px; height: 20px;" />
-        </div>
-        <div class="setting-item">
-          <label>Awaaz ki Gati (Speed)</label>
-          <select id="settingVoiceRate">
-            <option value="0.9">Dheemi (0.9x)</option>
-            <option value="1.0" selected>Normal (1.0x)</option>
-            <option value="1.1">Thodi Tez (1.1x)</option>
-          </select>
-        </div>
-        <button class="btn-save-setting" onclick="saveAllSettings()">Settings Save Karein</button>
+    <div id="settings" class="tab">
+      <div class="card">
+        <label><b>Gemini API Key</b></label>
+        <input type="password" id="akey" placeholder="AIzaSy..." />
+        <label><input type="checkbox" id="von" checked /> Voice ON (Awaaz)</label>
+        <button class="btn" onclick="saveS()">Save Settings</button>
       </div>
     </div>
   </main>
 
   <nav>
-    <button class="nav-item active" id="nav-home" onclick="switchTab('home')">
-      <div class="nav-icon">🏠</div>
-      <span>Home</span>
-    </button>
-    <button class="nav-item" id="nav-chat" onclick="switchTab('chat')">
-      <div class="nav-icon">💬</div>
-      <span>Chat</span>
-    </button>
-    <button class="nav-item" id="nav-routine" onclick="switchTab('routine')">
-      <div class="nav-icon">📋</div>
-      <span>Routine</span>
-    </button>
-    <button class="nav-item" id="nav-settings" onclick="switchTab('settings')">
-      <div class="nav-icon">⚙️</div>
-      <span>Settings</span>
-    </button>
+    <button id="b-home" class="active" onclick="go('home')">🏠<br>Home</button>
+    <button id="b-chat" onclick="go('chat')">💬<br>Chat</button>
+    <button id="b-routine" onclick="go('routine')">📋<br>Routine</button>
+    <button id="b-settings" onclick="go('settings')">⚙️<br>Settings</button>
   </nav>
 
   <script>
-    var tasks = [];
-    try {
-      tasks = JSON.parse(localStorage.getItem('queen_tasks')) || [
-        { time: '07:00', text: 'Subah uthna aur paani peena', done: false },
-        { time: '09:00', text: 'Kaam ya padhai shuru', done: false },
-        { time: '18:00', text: 'Kasrat / Walk', done: false },
-        { time: '22:30', text: 'Sona', done: false }
-      ];
-    } catch (e) {
-      tasks = [{ time: '07:00', text: 'Subah uthna aur paani peena', done: false }];
+    var tasks = [{ time: '07:00', text: 'Wake up & water', done: false }, { time: '09:00', text: 'Work / Study', done: false }];
+    try { var s = localStorage.getItem('queen_tasks'); if (s) tasks = JSON.parse(s); } catch (e) {}
+
+    function go(id) {
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active'); });
+      document.getElementById(id).classList.add('active');
+      document.getElementById('b-' + id).classList.add('active');
+      draw();
     }
 
-    function switchTab(tabId) {
-      var tabs = document.querySelectorAll('.tab-content');
-      var navs = document.querySelectorAll('.nav-item');
-      for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
-      for (var j = 0; j < navs.length; j++) navs[j].classList.remove('active');
-      document.getElementById('tab-' + tabId).classList.add('active');
-      document.getElementById('nav-' + tabId).classList.add('active');
-      if (tabId === 'home' || tabId === 'routine') renderRoutine();
-    }
-
-    function renderRoutine() {
-      tasks.sort(function(a, b) {
-        return (a.time || '99:99').localeCompare(b.time || '99:99');
-      });
-      try {
-        localStorage.setItem('queen_tasks', JSON.stringify(tasks));
-      } catch (e) {}
-
-      var list = document.getElementById('routineTaskList');
-      if (list) {
-        list.innerHTML = '';
-        tasks.forEach(function(t, i) {
-          var div = document.createElement('div');
-          div.className = 'task-item' + (t.done ? ' done' : '');
-          div.innerHTML =
-            '<div class="task-left" onclick="toggleTask(' + i + ')">' +
-            '<input type="checkbox" ' + (t.done ? 'checked' : '') + ' />' +
-            '<span>' + (t.time ? t.time + ' - ' : '') + t.text + '</span>' +
-            '</div>' +
-            '<button class="task-del" onclick="deleteTask(' + i + ')">✕</button>';
-          list.appendChild(div);
-        });
-      }
-
+    function draw() {
+      try { localStorage.setItem('queen_tasks', JSON.stringify(tasks)); } catch (e) {}
+      var box = document.getElementById('tlist');
+      box.innerHTML = '';
       var next = null;
-      for (var k = 0; k < tasks.length; k++) {
-        if (!tasks[k].done) { next = tasks[k]; break; }
+      for (var i = 0; i < tasks.length; i++) {
+        var t = tasks[i];
+        if (!t.done && !next) next = t;
+        box.innerHTML += '<div class="task"><span onclick="tog(' + i + ')">' + (t.done ? '✅ ' : '⬜ ') + (t.time ? t.time + ' ' : '') + t.text + '</span><button onclick="del(' + i + ')" style="border:none;background:none;color:red">✕</button></div>';
       }
-      var box = document.getElementById('homeNextTask');
-      if (box) {
-        box.innerText = next ? ('Agla Task: ' + next.text + (next.time ? ' (' + next.time + ')' : '')) : 'Aaj ke sabhi task poore ho gaye!';
-      }
+      document.getElementById('nextBox').innerText = next ? 'Next: ' + next.text + (next.time ? ' (' + next.time + ')' : '') : 'Sabhi task poore!';
     }
 
-    function addNewTask() {
-      var timeEl = document.getElementById('newTaskTime');
-      var textEl = document.getElementById('newTaskText');
-      var text = textEl.value.trim();
-      if (!text) return;
-      tasks.push({ time: timeEl.value, text: text, done: false });
-      timeEl.value = '';
-      textEl.value = '';
-      renderRoutine();
+    function addT() {
+      var tx = document.getElementById('tx').value.trim();
+      if (!tx) return;
+      tasks.push({ time: document.getElementById('tt').value, text: tx, done: false });
+      document.getElementById('tx').value = '';
+      draw();
+    }
+    function tog(i) { tasks[i].done = !tasks[i].done; draw(); }
+    function del(i) { tasks.splice(i, 1); draw(); }
+
+    function saveS() {
+      localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
+      localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
+      alert('Settings Save ho gayi!');
     }
 
-    function toggleTask(i) {
-      tasks[i].done = !tasks[i].done;
-      renderRoutine();
-    }
-
-    function deleteTask(i) {
-      tasks.splice(i, 1);
-      renderRoutine();
-    }
-
-    function saveAllSettings() {
-      var key = document.getElementById('settingApiKey').value.trim();
-      localStorage.setItem('queen_gemini_key', key);
-      localStorage.setItem('queen_voice_enabled', document.getElementById('settingVoiceToggle').checked);
-      localStorage.setItem('queen_voice_rate', document.getElementById('settingVoiceRate').value);
-      alert('Settings save ho gayi!');
-    }
-
-    function speakText(text) {
-      var enabled = localStorage.getItem('queen_voice_enabled') !== 'false';
-      if (!enabled || !('speechSynthesis' in window)) return;
+    function say(txt) {
+      if (localStorage.getItem('queen_voice') === '0' || !window.speechSynthesis) return;
       window.speechSynthesis.cancel();
-      var utter = new SpeechSynthesisUtterance(text);
-      utter.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
-      utter.rate = parseFloat(localStorage.getItem('queen_voice_rate') || '1.0');
-      var waves = document.getElementById('speakingWaves');
-      if (waves) waves.style.display = 'flex';
-      utter.onend = function() { if (waves) waves.style.display = 'none'; };
-      utter.onerror = function() { if (waves) waves.style.display = 'none'; };
-      window.speechSynthesis.speak(utter);
+      var u = new SpeechSynthesisUtterance(txt);
+      u.lang = /[\u0900-\u097F]/.test(txt) ? 'hi-IN' : 'en-IN';
+      u.volume = 1;
+      u.rate = 1.0;
+
+      var wrap = document.getElementById('avatarWrap');
+      if (wrap) wrap.classList.add('speaking');
+      u.onend = function() { if (wrap) wrap.classList.remove('speaking'); };
+      u.onerror = function() { if (wrap) wrap.classList.remove('speaking'); };
+
+      window.speechSynthesis.speak(u);
+      // Fallback timer to stop animation if WebView drops onend event
+      setTimeout(function() { if (wrap) wrap.classList.remove('speaking'); }, Math.max(2500, txt.length * 75));
     }
 
-    function startVoiceInteraction() {
-      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) { alert('Mic support nahi hai, kripya Chat tab mein keyboard mic use karein.'); return; }
-      var rec = new SpeechRec();
-      rec.lang = 'hi-IN';
-      var btn = document.getElementById('voiceButton');
-      btn.classList.add('listening');
-      rec.onresult = function(e) {
-        var q = e.results[0][0].transcript;
-        btn.classList.remove('listening');
-        switchTab('chat');
-        appendChatMessage(q, 'user');
-        callGeminiAPI(q);
-      };
-      rec.onerror = function() { btn.classList.remove('listening'); };
-      rec.onend = function() { btn.classList.remove('listening'); };
-      rec.start();
+    function testVoice() {
+      var t = 'Namaste! Main Queen hoon. Ab main bol bhi sakti hoon.';
+      document.getElementById('status').innerText = '"' + t + '"';
+      say(t);
     }
 
-    function startChatVoice() {
-      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) { alert('Mic support nahi hai.'); return; }
-      var rec = new SpeechRec();
-      rec.lang = 'hi-IN';
-      var btn = document.getElementById('chatMicBtn');
-      btn.classList.add('listening');
-      rec.onresult = function(e) {
-        document.getElementById('chatInput').value = e.results[0][0].transcript;
-        btn.classList.remove('listening');
-        sendChatMessage();
-      };
-      rec.onerror = function() { btn.classList.remove('listening'); };
-      rec.onend = function() { btn.classList.remove('listening'); };
-      rec.start();
+    function msg(txt, who) {
+      var b = document.getElementById('chatBox');
+      var d = document.createElement('div');
+      d.className = 'msg ' + who;
+      d.innerText = txt;
+      b.appendChild(d);
+      b.scrollTop = b.scrollHeight;
     }
 
-    function appendChatMessage(text, sender) {
-      var box = document.getElementById('chatBox');
-      var div = document.createElement('div');
-      div.className = 'msg ' + sender;
-      div.innerText = text;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
+    function ask() {
+      var q = document.getElementById('q').value.trim();
+      if (!q) return;
+      var key = localStorage.getItem('queen_gemini_key') || '';
+      if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
+      msg(q, 'user');
+      document.getElementById('q').value = '';
+      var btn = document.getElementById('sbtn');
+      btn.disabled = true; btn.innerText = '...';
 
-    function sendChatMessage() {
-      var inp = document.getElementById('chatInput');
-      var text = inp.value.trim();
-      if (!text) return;
-      inp.value = '';
-      appendChatMessage(text, 'user');
-      callGeminiAPI(text);
-    }
+      var controller = new AbortController();
+      var timer = setTimeout(function() { controller.abort(); }, 12000);
 
-    function callGeminiAPI(query) {
-      var apiKey = localStorage.getItem('queen_gemini_key');
-      if (!apiKey) {
-        appendChatMessage('Error: Pehle Settings tab mein apni Gemini API Key save karein.', 'error');
-        switchTab('settings');
-        return;
-      }
-      var sendBtn = document.getElementById('chatSendBtn');
-      sendBtn.disabled = true;
-      sendBtn.innerText = '...';
-
-      var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + apiKey;
-      fetch(url, {
+      fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + key, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'You are Queen, a friendly AI assistant. Reply concisely (2 sentences max) in the same language as the user: ' + query }] }],
-          generationConfig: { maxOutputTokens: 200 }
+          contents: [{ parts: [{ text: 'Reply very shortly (1-2 sentences max) as Queen in same language: ' + q }] }],
+          generationConfig: { maxOutputTokens: 150 }
         })
       })
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
-        if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0]) {
-          var reply = data.candidates[0].content.parts[0].text;
-          appendChatMessage(reply, 'ai');
-          document.getElementById('avatarStatus').innerText = '"' + reply + '"';
-          speakText(reply);
-        } else if (data.error) {
-          appendChatMessage('API Error: ' + data.error.message, 'error');
+      .then(function(r) { clearTimeout(timer); return r.json(); })
+      .then(function(d) {
+        if (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
+          var rep = d.candidates[0].content.parts[0].text;
+          msg(rep, 'ai');
+          document.getElementById('status').innerText = '"' + rep + '"';
+          say(rep);
+        } else if (d.error) {
+          msg('API Error: ' + d.error.message, 'err');
         } else {
-          appendChatMessage('Jawab nahi mila, dobara koshish karein.', 'error');
+          msg('Jawab nahi mila.', 'err');
         }
       })
-      .catch(function() {
-        appendChatMessage('Network Error: Internet connection check karein.', 'error');
+      .catch(function(e) {
+        clearTimeout(timer);
+        if (e.name === 'AbortError') msg('Server slow hai (Timeout). Dobara bhejein.', 'err');
+        else msg('Network error. Internet check karein.', 'err');
       })
-      .finally(function() {
-        sendBtn.disabled = false;
-        sendBtn.innerText = '➤';
-      });
+      .finally(function() { btn.disabled = false; btn.innerText = 'Send'; });
     }
 
-    document.getElementById('settingApiKey').value = localStorage.getItem('queen_gemini_key') || '';
-    document.getElementById('settingVoiceToggle').checked = localStorage.getItem('queen_voice_enabled') !== 'false';
-    document.getElementById('settingVoiceRate').value = localStorage.getItem('queen_voice_rate') || '1.0';
-    renderRoutine();
+    try {
+      document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
+      document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
+    } catch (e) {}
+    draw();
   </script>
 </body>
 </html>
