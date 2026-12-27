@@ -1,157 +1,341 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Queen AI Agent</title>
+  <title>Queen AI Companion</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #f6f3fb; color: #222; padding: 16px; max-width: 500px; margin: auto; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    h1 { color: #6a1b9a; font-size: 26px; display: flex; align-items: center; gap: 6px; }
-    .subtitle { font-size: 13px; color: #666; margin-bottom: 14px; }
-    .key-btn { background: #ede7f6; color: #6a1b9a; border: 1px solid #d1c4e9; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .next-box { background: #fff; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 10px; margin-bottom: 18px; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    h2 { font-size: 16px; margin-bottom: 10px; color: #222; }
-    .task-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-    .task { background: #fff; padding: 12px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #f5f0f9; color: #2e1a47; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top App Bar */
+    header { background: #6a1b9a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(106, 27, 154, 0.15); z-index: 10; }
+    header h1 { font-size: 20px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .status-badge { background: #e1bee7; color: #4a148c; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .status-badge .dot { width: 6px; height: 6px; background: #4caf50; border-radius: 50%; }
+
+    /* Content Area */
+    main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 76px; }
+    .tab-content { display: none; height: 100%; animation: fadeIn 0.25s ease-out; }
+    .tab-content.active { display: flex; flex-direction: column; }
+
+    /* TAB 1: HOME (AVATAR) */
+    .avatar-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); position: relative; flex: 1; display: flex; flex-direction: column; min-height: 320px; }
+    .avatar-img-wrapper { position: relative; width: 100%; flex: 1; min-height: 240px; background: #e0d5ec; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .talking-waves { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(106, 27, 154, 0.85); padding: 8px 16px; border-radius: 20px; color: #fff; font-size: 12px; backdrop-filter: blur(4px); }
+    .talking-waves span { width: 3px; height: 12px; background: #fff; display: inline-block; border-radius: 2px; animation: bounce 0.6s infinite alternate; }
+    .talking-waves span:nth-child(2) { animation-delay: 0.15s; height: 18px; }
+    .talking-waves span:nth-child(3) { animation-delay: 0.3s; height: 14px; }
+    .avatar-info { padding: 14px; text-align: center; border-top: 1px solid #f0e6f7; }
+    .avatar-info h2 { font-size: 18px; color: #6a1b9a; margin-bottom: 4px; }
+    .avatar-info p { font-size: 13px; color: #666; font-style: italic; }
+    .home-next-task { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px 14px; border-radius: 10px; margin-top: 10px; font-size: 13px; text-align: left; }
+
+    /* Voice / Quick Talk Button */
+    .quick-voice-btn { width: 68px; height: 68px; background: #6a1b9a; border-radius: 50%; color: #fff; border: none; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; box-shadow: 0 4px 12px rgba(106, 27, 154, 0.4); margin: 12px auto; transition: transform 0.1s; }
+    .quick-voice-btn:active { transform: scale(0.92); }
+    .quick-voice-btn.listening { background: #e53935; animation: pulse 1.2s infinite; }
+
+    /* TAB 2: CHAT */
+    .chat-box { flex: 1; background: #fff; border-radius: 16px; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 10px; max-height: calc(100vh - 210px); }
+    .msg { padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; max-width: 85%; word-wrap: break-word; white-space: pre-wrap; }
+    .msg.user { background: #6a1b9a; color: #fff; align-self: flex-end; border-bottom-right-radius: 2px; }
+    .msg.ai { background: #f1e8f7; color: #2e1a47; align-self: flex-start; border-bottom-left-radius: 2px; }
+    .msg.error { background: #ffebee; color: #c62828; font-size: 12px; align-self: center; text-align: center; width: 90%; border-radius: 8px; }
+    .chat-input-row { display: flex; gap: 8px; align-items: center; }
+    .chat-input-row input { flex: 1; padding: 12px 14px; border: 1px solid #d1c4e9; border-radius: 22px; font-size: 14px; background: #fff; }
+    .chat-input-row input:focus { outline: none; border-color: #6a1b9a; }
+    .send-btn { background: #6a1b9a; color: #fff; border: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; }
+    .mic-icon-btn { background: #ede7f6; color: #6a1b9a; border: 1px solid #d1c4e9; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+    .mic-icon-btn.listening { background: #e53935; color: #fff; animation: pulse 1s infinite; }
+
+    /* TAB 3: ROUTINE */
+    .routine-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #6a1b9a; }
+    .add-task-box { background: #fff; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 14px; display: flex; gap: 6px; }
+    .add-task-box input[type="time"] { width: 90px; padding: 8px; border: 1px solid #d1c4e9; border-radius: 8px; font-size: 14px; }
+    .add-task-box input[type="text"] { flex: 1; padding: 8px 10px; border: 1px solid #d1c4e9; border-radius: 8px; font-size: 14px; }
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task-item { background: #fff; padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
     .task-left { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-    .task.done span { text-decoration: line-through; color: #999; }
-    .del-btn { background: none; border: none; color: #888; font-size: 16px; cursor: pointer; padding: 4px; }
-    .add-row { display: flex; gap: 6px; margin-bottom: 22px; }
-    input[type="time"], input[type="text"], input[type="password"] { padding: 10px; border: 1px solid #ccc; border-radius: 10px; font-size: 14px; background: #fff; }
-    .add-row input[type="text"] { flex: 1; }
-    .primary-btn { background: #6a1b9a; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-    .chat-box { background: #fff; border-radius: 12px; padding: 12px; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    .msg { padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; max-width: 88%; white-space: pre-wrap; }
-    .msg.user { background: #6a1b9a; color: #fff; align-self: flex-end; }
-    .msg.ai { background: #f3e5f5; color: #222; align-self: flex-start; }
-    .chat-input { display: flex; gap: 6px; }
-    .chat-input input { flex: 1; }
-    .note { font-size: 11px; color: #777; text-align: center; margin-top: 12px; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 20px; }
-    .modal-content { background: #fff; padding: 20px; border-radius: 14px; width: 100%; max-width: 360px; }
-    .modal-content h3 { margin-bottom: 8px; color: #6a1b9a; }
-    .modal-content p { font-size: 12px; color: #555; margin-bottom: 12px; }
-    .modal-content input { width: 100%; margin-bottom: 12px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .task-item.done span { text-decoration: line-through; color: #888; }
+    .task-del { background: none; border: none; color: #b71c1c; font-size: 16px; cursor: pointer; padding: 4px; }
+
+    /* TAB 4: SETTINGS */
+    .settings-card { background: #fff; padding: 16px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 14px; }
+    .setting-item { display: flex; flex-direction: column; gap: 6px; }
+    .setting-item label { font-size: 13px; font-weight: 600; color: #6a1b9a; }
+    .setting-item input[type="password"], .setting-item select { padding: 10px; border: 1px solid #d1c4e9; border-radius: 10px; font-size: 14px; background: #fff; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0e6f7; }
+    .toggle-row span { font-size: 14px; font-weight: 600; }
+    .btn-save-setting { background: #6a1b9a; color: #fff; border: none; padding: 11px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; text-align: center; }
+
+    /* Bottom Navigation Bar */
+    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #e1bee7; box-shadow: 0 -2px 10px rgba(0,0,0,0.04); z-index: 100; }
+    .nav-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #8e80a3; text-decoration: none; font-size: 11px; font-weight: 600; border: none; background: none; cursor: pointer; }
+    .nav-item.active { color: #6a1b9a; }
+    .nav-icon { font-size: 20px; }
+
+    /* Animations & Utilities */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce { from { height: 4px; } to { height: 18px; } }
+    @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.5); } 70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(229, 57, 53, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); } }
   </style>
 </head>
 <body>
 
   <header>
     <h1>👑 Queen</h1>
-    <button class="key-btn" onclick="openModal()">⚙️ API Key</button>
+    <div class="status-badge">
+      <div class="dot"></div>
+      <span>Queen Active</span>
+    </div>
   </header>
-  <p class="subtitle">Your routine, one task at a time.</p>
 
-  <div class="next-box" id="nextTaskBox">Next: Loading...</div>
+  <main>
+    <!-- TAB 1: HOME (AVATAR) -->
+    <div id="tab-home" class="tab-content active">
+      <div class="avatar-card">
+        <div class="avatar-img-wrapper">
+          <img src="avatar.jpg" alt="Queen Avatar" class="avatar-img" onerror="this.src='https://placehold.co/400x500/6a1b9a/ffffff?text=Queen+AI'"/>
+          <div id="speakingWaves" class="talking-waves">
+            <span></span><span></span><span></span>
+            <span style="margin-left: 6px;">Queen bol rahi hai...</span>
+          </div>
+        </div>
+        <div class="avatar-info">
+          <h2>Queen (AI Companion)</h2>
+          <p id="avatarStatus">"Namaste! Main Queen hoon, boliye kya madad karun?"</p>
+          <div class="home-next-task" id="homeNextTask">Next: Loading routine...</div>
+        </div>
+      </div>
+      <button class="quick-voice-btn" id="voiceButton" onclick="startVoiceInteraction()">🎙️</button>
+      <div style="text-align: center; font-size: 12px; color: #777; margin-top: 4px;">बोलने के लिए माइक दबाएं</div>
+    </div>
 
-  <h2>Today</h2>
-  <div class="task-list" id="taskList"></div>
-
-  <div class="add-row">
-    <input type="time" id="taskTime" />
-    <input type="text" id="taskText" placeholder="New task" />
-    <button class="primary-btn" onclick="addTask()">Add</button>
-  </div>
-
-  <h2>Ask Queen anything</h2>
-  <div class="chat-box" id="chatBox">
-    <div class="msg ai">Namaste! Main Queen hoon. Apni Gemini API key set karke mujhse kuch bhi poochein ya apna routine manage karein.</div>
-  </div>
-  <div class="chat-input">
-    <input type="text" id="userQuery" placeholder="Ask Queen in Hindi or English..." onkeypress="if(event.key==='Enter') askQueen()" />
-    <button class="primary-btn" onclick="askQueen()" id="sendBtn">Send</button>
-  </div>
-
-  <p class="note">Alerts show only while this app is open. For a sure reminder, set a phone alarm.</p>
-
-  <!-- API Key Modal -->
-  <div class="modal" id="keyModal">
-    <div class="modal-content">
-      <h3>Gemini API Key</h3>
-      <p>Google AI Studio (aistudio.google.com) se apni free Gemini API key yahan paste karein. Yeh sirf aapke phone mein save rahegi.</p>
-      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
-      <div class="modal-actions">
-        <button class="key-btn" onclick="closeModal()">Cancel</button>
-        <button class="primary-btn" onclick="saveKey()">Save</button>
+    <!-- TAB 2: CHAT -->
+    <div id="tab-chat" class="tab-content">
+      <div class="chat-box" id="chatBox">
+        <div class="msg ai">Namaste! Main Queen hoon. Mujhse kuch bhi poochein, main har sawaal ka jawab dene ke liye taiyaar hoon.</div>
+      </div>
+      <div class="chat-input-row">
+        <button class="mic-icon-btn" id="chatMicBtn" onclick="startChatVoice()">🎙️</button>
+        <input type="text" id="chatInput" placeholder="Apna sawaal likhein ya bolkar poochein..." onkeypress="if(event.key==='Enter') sendChatMessage()" />
+        <button class="send-btn" onclick="sendChatMessage()" id="chatSendBtn">➤</button>
       </div>
     </div>
-  </div>
+
+    <!-- TAB 3: ROUTINE -->
+    <div id="tab-routine" class="tab-content">
+      <div class="routine-title">Daily Tasks & Routine</div>
+      <div class="add-task-box">
+        <input type="time" id="newTaskTime" />
+        <input type="text" id="newTaskText" placeholder="Naya task likhein..." />
+        <button class="btn-save-setting" onclick="addNewTask()" style="padding: 8px 12px; border-radius: 8px;">Add</button>
+      </div>
+      <div class="task-list" id="routineTaskList"></div>
+    </div>
+
+    <!-- TAB 4: SETTINGS -->
+    <div id="tab-settings" class="tab-content">
+      <div class="routine-title">Settings & Configuration</div>
+      <div class="settings-card">
+        <div class="setting-item">
+          <label>Gemini API Key (Google AI Studio)</label>
+          <input type="password" id="settingApiKey" placeholder="AIzaSy... se shuru hone wali key" />
+        </div>
+        <div class="toggle-row">
+          <span>🔊 Voice Response (Awaaz)</span>
+          <input type="checkbox" id="settingVoiceToggle" checked style="width: 20px; height: 20px;" />
+        </div>
+        <div class="setting-item">
+          <label>Awaaz ki Gati (Speed)</label>
+          <select id="settingVoiceRate">
+            <option value="0.9">Dheemi (0.9x)</option>
+            <option value="1.0" selected>Normal (1.0x)</option>
+            <option value="1.1">Thodi Tez (1.1x)</option>
+            <option value="1.2">Tez (1.2x)</option>
+          </select>
+        </div>
+        <button class="btn-save-setting" onclick="saveAllSettings()">Settings Save Karein</button>
+        <div style="font-size: 11px; color: #888; text-align: center; margin-top: 10px; line-height: 1.4;">
+          API key aapke phone mein safe rehti hai.<br>Model: Gemini 1.5 Flash (Fast & Free)
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav>
+    <button class="nav-item active" onclick="switchTab('home')">
+      <div class="nav-icon">🏠</div>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('chat')">
+      <div class="nav-icon">💬</div>
+      <span>Chat</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('routine')">
+      <div class="nav-icon">📋</div>
+      <span>Routine</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('settings')">
+      <div class="nav-icon">⚙️</div>
+      <span>Settings</span>
+    </button>
+  </nav>
 
   <script>
     let tasks = JSON.parse(localStorage.getItem('queen_tasks')) || [
-      { time: '07:00', text: 'Wake up and drink water', done: false },
-      { time: '09:00', text: 'Work or study', done: false },
-      { time: '18:00', text: 'Exercise', done: false },
-      { time: '22:30', text: 'Sleep', done: false }
+      { time: '07:00', text: 'Subah uthna aur paani peena', done: false },
+      { time: '09:00', text: 'Kaam ya padhai shuru', done: false },
+      { time: '18:00', text: 'Kasrat / Walk', done: false },
+      { time: '22:30', text: 'Sona', done: false }
     ];
 
-    function saveTasks() {
+    // Initialize UI
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('settingApiKey').value = localStorage.getItem('queen_gemini_key') || '';
+      document.getElementById('settingVoiceToggle').checked = localStorage.getItem('queen_voice_enabled') !== 'false';
+      document.getElementById('settingVoiceRate').value = localStorage.getItem('queen_voice_rate') || '1.0';
+      renderRoutine();
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      
+      document.getElementById('tab-' + tabId).classList.add('active');
+      const navItems = document.querySelectorAll('.nav-item');
+      if (tabId === 'home') navItems[0].classList.add('active');
+      else if (tabId === 'chat') navItems[1].classList.add('active');
+      else if (tabId === 'routine') navItems[2].classList.add('active');
+      else if (tabId === 'settings') navItems[3].classList.add('active');
+
+      if (tabId === 'home') renderRoutine();
+    }
+
+    function saveAllSettings() {
+      const key = document.getElementById('settingApiKey').value.trim();
+      localStorage.setItem('queen_gemini_key', key);
+      localStorage.setItem('queen_voice_enabled', document.getElementById('settingVoiceToggle').checked);
+      localStorage.setItem('queen_voice_rate', document.getElementById('settingVoiceRate').value);
+      alert('Settings successfully save ho gayi hain!');
+    }
+
+    // Routine Logic
+    function renderRoutine() {
       tasks.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
       localStorage.setItem('queen_tasks', JSON.stringify(tasks));
-      renderTasks();
-    }
 
-    function renderTasks() {
-      const list = document.getElementById('taskList');
-      list.innerHTML = '';
-      tasks.forEach((t, i) => {
-        const div = document.createElement('div');
-        div.className = 'task' + (t.done ? ' done' : '');
-        div.innerHTML = `
-          <div class="task-left" onclick="toggleTask(${i})">
-            <input type="checkbox" ${t.done ? 'checked' : ''} />
-            <span>${t.time ? t.time + ' ' : ''}${t.text}</span>
-          </div>
-          <button class="del-btn" onclick="deleteTask(${i})">✕</button>
-        `;
-        list.appendChild(div);
-      });
+      const list = document.getElementById('routineTaskList');
+      if (list) {
+        list.innerHTML = '';
+        tasks.forEach((t, i) => {
+          const div = document.createElement('div');
+          div.className = 'task-item' + (t.done ? ' done' : '');
+          div.innerHTML = `
+            <div class="task-left" onclick="toggleTask(${i})">
+              <input type="checkbox" ${t.done ? 'checked' : ''} />
+              <span>${t.time ? t.time + ' - ' : ''}${t.text}</span>
+            </div>
+            <button class="task-del" onclick="deleteTask(${i})">✕</button>
+          `;
+          list.appendChild(div);
+        });
+      }
+
       const next = tasks.find(t => !t.done);
-      document.getElementById('nextTaskBox').innerText = next
-        ? `Next: ${next.text}${next.time ? ' at ' + next.time : ''}`
-        : 'All tasks completed for today! 🎉';
+      const nextStr = next ? `Agla Task: ${next.text} (${next.time || ''})` : 'Aaj ke sabhi task poore ho gaye! 🎉';
+      document.getElementById('homeNextTask').innerText = nextStr;
     }
 
-    function addTask() {
-      const time = document.getElementById('taskTime').value;
-      const text = document.getElementById('taskText').value.trim();
+    function addNewTask() {
+      const time = document.getElementById('newTaskTime').value;
+      const text = document.getElementById('newTaskText').value.trim();
       if (!text) return;
       tasks.push({ time, text, done: false });
-      document.getElementById('taskText').value = '';
-      document.getElementById('taskTime').value = '';
-      saveTasks();
+      document.getElementById('newTaskTime').value = '';
+      document.getElementById('newTaskText').value = '';
+      renderRoutine();
     }
 
     function toggleTask(i) {
       tasks[i].done = !tasks[i].done;
-      saveTasks();
+      renderRoutine();
     }
 
     function deleteTask(i) {
       tasks.splice(i, 1);
-      saveTasks();
+      renderRoutine();
     }
 
-    function openModal() {
-      document.getElementById('apiKeyInput').value = localStorage.getItem('queen_gemini_key') || '';
-      document.getElementById('keyModal').style.display = 'flex';
+    // Voice Synthesis & Input
+    function speakText(text) {
+      const enabled = localStorage.getItem('queen_voice_enabled') !== 'false';
+      if (!enabled || !('speechSynthesis' in window)) return;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
+      utter.rate = parseFloat(localStorage.getItem('queen_voice_rate') || '1.0');
+
+      const waves = document.getElementById('speakingWaves');
+      if (waves) waves.style.display = 'flex';
+
+      utter.onend = () => {
+        if (waves) waves.style.display = 'none';
+      };
+      utter.onerror = () => {
+        if (waves) waves.style.display = 'none';
+      };
+
+      window.speechSynthesis.speak(utter);
     }
 
-    function closeModal() {
-      document.getElementById('keyModal').style.display = 'none';
+    function startVoiceInteraction() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('Mic input support nahi hai, kripya keyboard mic use karein.');
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'hi-IN';
+      const btn = document.getElementById('voiceButton');
+      btn.classList.add('listening');
+
+      rec.onresult = (e) => {
+        const query = e.results[0][0].transcript;
+        btn.classList.remove('listening');
+        switchTab('chat');
+        appendChatMessage(query, 'user');
+        callGeminiAPI(query);
+      };
+      rec.onerror = () => btn.classList.remove('listening');
+      rec.onend = () => btn.classList.remove('listening');
+      rec.start();
     }
 
-    function saveKey() {
-      const key = document.getElementById('apiKeyInput').value.trim();
-      if (key) localStorage.setItem('queen_gemini_key', key);
-      closeModal();
-      appendMsg('API Key save ho gayi! Ab aap mujhse kuch bhi pooch sakte hain.', 'ai');
+    function startChatVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return alert('Mic support nahi mila.');
+      const rec = new SpeechRec();
+      rec.lang = 'hi-IN';
+      const btn = document.getElementById('chatMicBtn');
+      btn.classList.add('listening');
+
+      rec.onresult = (e) => {
+        document.getElementById('chatInput').value = e.results[0][0].transcript;
+        btn.classList.remove('listening');
+        sendChatMessage();
+      };
+      rec.onerror = () => btn.classList.remove('listening');
+      rec.onend = () => btn.classList.remove('listening');
+      rec.start();
     }
 
-    function appendMsg(text, sender) {
+    // Chat Logic & API Call
+    function appendChatMessage(text, sender) {
       const box = document.getElementById('chatBox');
       const div = document.createElement('div');
       div.className = 'msg ' + sender;
@@ -160,52 +344,35 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    async function askQueen() {
-      const input = document.getElementById('userQuery');
-      const query = input.value.trim();
-      if (!query) return;
+    function sendChatMessage() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      appendChatMessage(text, 'user');
+      callGeminiAPI(text);
+    }
 
+    async function callGeminiAPI(query) {
       const apiKey = localStorage.getItem('queen_gemini_key');
       if (!apiKey) {
-        appendMsg('Pehle upar "⚙️ API Key" button par click karke apni free Gemini API key daalein.', 'ai');
-        openModal();
+        appendChatMessage('Error: Pehle Settings tab mein apni Gemini API Key dalein.', 'error');
+        switchTab('settings');
         return;
       }
 
-      appendMsg(query, 'user');
-      input.value = '';
-      const sendBtn = document.getElementById('sendBtn');
+      const sendBtn = document.getElementById('chatSendBtn');
       sendBtn.disabled = true;
       sendBtn.innerText = '...';
 
-      const routineSummary = tasks.map(t => `${t.time || 'Anytime'} - ${t.text} (${t.done ? 'Done' : 'Pending'})`).join('\n');
-      const systemPrompt = `You are Queen, a helpful and friendly AI personal assistant. Reply concisely in the same language the user asks (Hindi, Hinglish, or English). Here is the user's routine for today:\n${routineSummary}\n\nUser question: ${query}`;
+      const routineText = tasks.map(t => `${t.time || 'Anytime'} - ${t.text} (${t.done ? 'Poora hua' : 'Baki hai'})`).join('\n');
+      const systemPrompt = `You are Queen, a friendly, warm, caring rural Indian village girl ("desi gaon ki ladki") acting as an AI companion and assistant. You speak politely and naturally in Hindi, Hinglish, or simple English as requested. Be empathetic, practical, and culturally relatable (use words like 'Namaste', 'Bhaiya/Didi', natural friendly village wisdom). Today's user routine:\n${routineText}\n\nUser: ${query}\nKeep the response concise (2-3 sentences max).`;
+
+      // Try gemini-1.5-flash as the most stable, reliable model
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: systemPrompt }] }]
-          })
-        });
-        const data = await res.json();
-        if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-          appendMsg(data.candidates[0].content.parts[0].text, 'ai');
-        } else if (data.error) {
-          appendMsg('Error: ' + data.error.message, 'ai');
-        } else {
-          appendMsg('Jawab nahi mil paya, kripya dobara koshish karein.', 'ai');
-        }
-      } catch (e) {
-        appendMsg('Internet ya API connection error. Kripya apna network aur API key check karein.', 'ai');
-      }
-
-      sendBtn.disabled = false;
-      sendBtn.innerText = 'Send';
-    }
-
-    renderTasks();
-  </script>
-</body>
-</html>
+        const res = await 
