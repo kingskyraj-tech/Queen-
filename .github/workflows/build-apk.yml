@@ -26,12 +26,15 @@ jobs:
 
       - name: Prepare Web Files and Install Capacitor
         run: |
-          mkdir -p www
+          mkdir -p www assets
           cp index.html www/
+          cp icon.png assets/icon.png
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install --save-dev @capacitor/assets
           npx cap init "Queen" "com.queen.ai" --web-dir www
           npx cap add android
+          npx capacitor-assets generate --android
 
       - name: Build Debug APK
         run: |
