@@ -121,7 +121,9 @@
     <div id="home" class="tab active">
       <div class="avatar-card">
         <div class="avatar-wrap" id="avatarWrap">
-          <img src="queen_avatar.png" alt="Queen" class="avatar-img" />
+                    <video id="vidIdle" src="queen_idle.mp4" class="avatar-img" autoplay loop muted playsinline style="display:block;"></video>
+          <video id="vidTalk" src="queen_talk.mp4" class="avatar-img" autoplay loop muted playsinline style="display:none;"></video>
+          
           <div class="avatar-glow"></div>
           <div class="state-pill" id="statePill">Queen सुन रही है...</div>
           <button class="ai-mic-orb" id="aiMicOrb" onclick="toggleContinuousChat()">🎙️</button>
@@ -239,7 +241,9 @@
       if (!orb || !pill) return;
 
       orb.className = 'ai-mic-orb';
-      wrap.classList.remove('speaking');
+      wrap.classList.remove('speaking');    var vI = document.getElementById('vidIdle');
+    var vT = document.getElementById('vidTalk');
+    if (vI && vT) { vI.style.display = 'block'; vT.style.display = 'none'; }
 
       if (state === 'listening') {
         orb.classList.add('listening');
@@ -255,6 +259,8 @@
       } else if (state === 'speaking') {
         orb.innerText = '🔊';
         wrap.classList.add('speaking');
+        if (vI && vT) { vI.style.display = 'none'; vT.style.display = 'block'; vT.play(); }
+        
         pill.classList.add('show');
         pill.innerText = customText || (lastLang === 'en-IN' ? 'Queen is speaking...' : 'Queen बोल रही है...');
       } else {
