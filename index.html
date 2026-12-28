@@ -205,6 +205,23 @@
       b.scrollTop = b.scrollHeight;
     }
 
+       function callModel(modelName, q, key, cb) {
+      var controller = new AbortController();
+      var timer = setTimeout(function() { controller.abort(); }, 25000);
+      fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Reply very shortly (1-2 sentences max) as Queen in same language: ' + q }] }],
+          generationConfig: { maxOutputTokens: 150 }
+        })
+      })
+      .then(function(r) { clearTimeout(timer); return r.json(); })
+      .then(function(d) { cb(null, d); })
+      .catch(function(e) { clearTimeout(timer); cb(e, null); });
+    }
+
     function ask() {
       var q = document.getElementById('q').value.trim();
       if (!q) return;
@@ -215,39 +232,30 @@
       var btn = document.getElementById('sbtn');
       btn.disabled = true; btn.innerText = '...';
 
-      var controller = new AbortController();
-      var timer = setTimeout(function() { controller.abort(); }, 12000);
+      var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite'];
+      var idx = 0;
 
-      fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + key, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Reply very shortly (1-2 sentences max) as Queen in same language: ' + q }] }],
-          generationConfig: { maxOutputTokens: 150 }
-        })
-      })
-      .then(function(r) { clearTimeout(timer); return r.json(); })
-      .then(function(d) {
-        if (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
-          var rep = d.candidates[0].content.parts[0].text;
-          msg(rep, 'ai');
-          document.getElementById('status').innerText = '"' + rep + '"';
-          say(rep);
-        } else if (d.error) {
-          msg('API Error: ' + d.error.message, 'err');
-        } else {
-          msg('Jawab nahi mila.', 'err');
+      function tryNext() {
+        if (idx >= models.length) {
+          msg('Abhi sabhi servers busy hain, 10 second baad try karein.', 'err');
+          btn.disabled = false; btn.innerText = 'Send';
+          return;
         }
-      })
-      .catch(function(e) {
-        clearTimeout(timer);
-        if (e.name === 'AbortError') msg('Server slow hai (Timeout). Dobara bhejein.', 'err');
-        else msg('Network error. Internet check karein.', 'err');
-      })
-      .finally(function() { btn.disabled = false; btn.innerText = 'Send'; });
-    }
-
+        callModel(models[idx], q, key, function(err, d) {
+          if (!err && d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
+            var rep = d.candidates[0].content.parts[0].text;
+            msg(rep, 'ai');
+            document.getElementById('status').innerText = '"' + rep + '"';
+            say(rep);
+            btn.disabled = false; btn.innerText = 'Send';
+          } else {
+            idx++;
+            tryNext();
+          }
+        });
+      }
+      tryNext();
+    } 
     try {
       document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
       document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
