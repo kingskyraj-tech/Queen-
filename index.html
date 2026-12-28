@@ -370,21 +370,18 @@
       b.scrollTop = b.scrollHeight;
     }
 
-    function callModel(modelName, q, key, cb) {
-      var controller = new AbortController();
-      var timer = setTimeout(function() { controller.abort(); }, 25000);
+        function callModel(modelName, q, key, cb) {
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
         body: JSON.stringify({
           contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Mohd Altaf (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
           generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
       })
-      .then(function(r) { clearTimeout(timer); return r.json(); })
+      .then(function(r) { return r.json(); })
       .then(function(d) { cb(null, d); })
-      .catch(function(e) { clearTimeout(timer); cb(e, null); });
+      .catch(function(e) { cb(e, null); });
     }
 
     function askFromChat() {
