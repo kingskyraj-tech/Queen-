@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p www assets
           cp index.html www/
-          cp queen_avatar.png www/       cp queen_idle.mp4 www/
+          cp queen_avatar.png www/
           cp queen_idle.mp4 www/
           cp queen_talk.mp4 www/
        
