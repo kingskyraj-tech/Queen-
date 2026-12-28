@@ -213,7 +213,7 @@
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Ek dost ki tarah saral Hindi ya Hinglish mein chhota aur saaf jawab do: ' + q }] }],
+          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Mohd Altaf (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Ek dost ki tarah saral Hindi ya Hinglish mein chhota aur saaf jawab do: ' + q }] }],
           generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
       })
@@ -248,7 +248,7 @@
         loadDiv.innerText = statusMsgs[sIdx];
       }, 2500);
 
-      var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite'];
+            var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-2.5-flash'];
       var idx = 0;
 
       function clearLoader() {
