@@ -499,8 +499,37 @@
         openApp('intent:#Intent;action=android.settings.SETTINGS;end');
         return 'फ़ोन की सेटिंग खोल रही हूँ।';
       }
-      if (q.includes('torch') || q.includes('flashlight') || q.includes('टॉर्च') || q.includes('फ्लैशलाइट')) {
-        return 'टॉर्च को सीधे कंट्रोल करने के लिए हमें अगले स्टेप (फ़ेज़ 2) में नेटिव प्लगइन जोड़ना होगा।';
+            if (q.includes('torch') || q.includes('flashlight') || q.includes('टॉर्च') || q.includes('फ्लैशलाइट')) {
+        var turnOn = !(q.includes('off') || q.includes('बंद') || q.includes('ऑफ'));
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setTorch({ on: turnOn });
+          return turnOn ? 'टॉर्च ऑन कर दी है।' : 'टॉर्च बंद कर दी है।';
+        }
+        return 'टॉर्च कंट्रोल उपलब्ध नहीं है।';
+      }
+      if (q.includes('volume up') || q.includes('आवाज बढ़ा') || q.includes('आवाज़ बढ़ा') || q.includes('वॉल्यूम बढ़ा')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'up' });
+          return 'वॉल्यूम बढ़ा दिया है।';
+        }
+      }
+      if (q.includes('volume down') || q.includes('आवाज कम') || q.includes('आवाज़ कम') || q.includes('वॉल्यूम कम')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'down' });
+          return 'वॉल्यूम कम कर दिया है।';
+        }
+      }
+      if (q.includes('silent') || q.includes('mute') || q.includes('साइलेंट') || q.includes('म्यूट')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'mute' });
+          return 'फ़ोन को साइलेंट मोड पर कर दिया है।';
+        }
+      }
+      if (q.includes('vibrate') || q.includes('वाइब्रेट')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'vibrate' });
+          return 'फ़ोन को वाइब्रेट मोड पर कर दिया है।';
+        }
       }
 
       // 4. Google Search
