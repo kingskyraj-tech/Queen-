@@ -397,8 +397,9 @@
       loadDiv.innerText = 'बस एक सेकंड...';
       if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
 
-      var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-2.5-flash'];
+            var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
       var idx = 0;
+      var lastErr = '';
 
       function clearLoader() {
         if (loadDiv && loadDiv.parentNode) loadDiv.parentNode.removeChild(loadDiv);
@@ -407,7 +408,7 @@
       function tryNext() {
         if (idx >= models.length) {
           clearLoader();
-          msg('Abhi sabhi servers busy hain, 10 second baad try karein.', 'err');
+          msg('Error: ' + (lastErr || 'Sabhi servers busy hain, thodi der baad try karein.'), 'err');
           if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
           if (fromVoice && isConversing) startListeningRound();
           return;
@@ -425,6 +426,7 @@
               }
             });
           } else {
+            lastErr = (d && d.error && d.error.message) ? d.error.message : (err ? err.message : 'Unknown error');
             idx++;
             tryNext();
           }
