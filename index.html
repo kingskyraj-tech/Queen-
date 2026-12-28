@@ -181,7 +181,24 @@
 
         <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>       
         <label><input type="checkbox" id="wakeon" /> "Hey Queen" Hands-Free Mode (ऐप खुला रहने पर)</label>
-        
+        <label><b>🎙️ Queen की आवाज़ चुनें (5 Indian Female Voices)</b></label>
+        <select id="voicePreset">
+          <option value="priya">1. Priya — मीठी और क्यूट (Sweet & Soft)</option>
+          <option value="ananya">2. Ananya — शांत और नेचुरल (Calm & Natural)</option>
+          <option value="meera">3. Meera — प्रोफेशनल और साफ़ (Clear & Pro)</option>
+          <option value="kavya">4. Kavya — दोस्ताना और एनर्जेटिक (Energetic)</option>
+          <option value="diya">5. Diya — धीमी और गहरी आवाज़ (Deep & Warm)</option>
+        </select>
+        <button type="button" class="btn" style="background:#334155;margin-top:6px;" onclick="testVoice()">🔊 इस आवाज़ को सुनें (Test Voice)</button>
+
+        <label style="margin-top:12px;display:block;"><b>👑 कैरेक्टर अवतार चुनें (Avatar)</b></label>
+        <select id="avatarSel">
+          <option value="queen">Queen (मुख्य वीडियो अवतार)</option>
+          <option value="simran">Simran (पारंपरिक लुक)</option>
+          <option value="zara">Zara (मॉडर्न टेक लुक)</option>
+          <option value="rani">Rani (रॉयल लुक)</option>
+        </select>
+
         <button class="btn" onclick="saveS()">Save Settings</button>
       </div>
     </div>
@@ -248,6 +265,14 @@
       var sel = document.getElementById('langSel').value;
       localStorage.setItem('queen_lang', sel);
       if (sel !== 'auto') lastLang = sel;
+      if (document.getElementById('voicePreset')) {
+        localStorage.setItem('queen_voice_preset', document.getElementById('voicePreset').value);
+      }
+      if (document.getElementById('avatarSel')) {
+        var newAv = document.getElementById('avatarSel').value;
+        localStorage.setItem('queen_avatar', newAv);
+        applyAvatar(newAv);
+      }
       alert('Settings Save ho gayi!');
     }
 
@@ -316,8 +341,8 @@
         window.Capacitor.Plugins.TextToSpeech.speak({
           text: cleanTxt,
           lang: lang,
-          rate: 1.0,
-          pitch: 1.0,
+          rate: getActiveVoice().rate,: 1.0,
+          pitch: getActiveVoice().pitch,: 1.0,
           volume: 1.0,
           category: 'ambient'
         }).then(function() {
@@ -542,7 +567,15 @@
         openApp('https://www.google.com/search?q=' + encodeURIComponent(term), 'https://www.google.com/search?q=' + encodeURIComponent(term));
         return 'Google पर ' + term + ' सर्च कर रही हूँ।';
       }
-
+      if (q.includes('time') || q.includes('समय') || q.includes('कितने बजे')) {
+        var now = new Date();
+        return 'अभी समय हुआ है ' + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+      }
+      if (q.includes('date') || q.includes('तारीख') || q.includes('आज क्या दिन')) {
+        var today = new Date();
+        return 'आज ' + today.toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' है।';
+      }
+      
       return null; // कोई सिस्टम कमांड नहीं मिला, अब Gemini को भेजें
     }
     function askFromChat() {
@@ -572,7 +605,7 @@
       var loadDiv = document.createElement('div');
       loadDiv.className = 'msg ai';
       loadDiv.style.fontStyle = 'italic';
-      loadDiv.innerText = 'बस एक सेकंड...';
+      loadDiv.innerText = 'बस राजा जी एक सेकंड...';
       if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
 
             var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
@@ -645,6 +678,56 @@
       }
       return false;
     }
+        // Phase 4: 5 Indian Female Voice Presets
+    var VOICE_PRESETS = {
+      priya:  { rate: 1.05, pitch: 1.25, label: 'प्रिया' },
+      ananya: { rate: 0.96, pitch: 1.05, label: 'अनन्या' },
+      meera:  { rate: 1.00, pitch: 0.95, label: 'मीरा' },
+      kavya:  { rate: 1.12, pitch: 1.15, label: 'काव्या' },
+      diya:   { rate: 0.88, pitch: 0.88, label: 'दिया' }
+    };
+
+    function getActiveVoice() {
+      var id = localStorage.getItem('queen_voice_preset') || 'priya';
+      return VOICE_PRESETS[id] || VOICE_PRESETS.priya;
+    }
+
+    function testVoice() {
+      var sel = document.getElementById('voicePreset');
+      var id = sel ? sel.value : 'priya';
+      localStorage.setItem('queen_voice_preset', id);
+      var v = VOICE_PRESETS[id] || VOICE_PRESETS.priya;
+      say('नमस्ते अल्ताफ़, मैं ' + v.label + ' हूँ। अब मैं आपसे इसी आवाज़ में बात करूँगी।');
+    }
+
+    function applyAvatar(id) {
+      var imgEl = document.getElementById('avatarImg');
+      var vidIdle = document.getElementById('vidIdle');
+      var vidTalk = document.getElementById('vidTalk');
+      if (!imgEl && !vidIdle) return;
+
+      if (id === 'queen') {
+        if (imgEl) imgEl.style.display = 'none';
+        if (vidIdle) vidIdle.style.display = 'block';
+      } else {
+        if (vidIdle) vidIdle.style.display = 'none';
+        if (vidTalk) vidTalk.style.display = 'none';
+        if (imgEl) {
+          imgEl.src = 'queen_' + id + '.png';
+          imgEl.style.display = 'block';
+        }
+      }
+    }
+
+    // Load saved Voice & Avatar on startup
+    (function loadPhase4() {
+      var vp = localStorage.getItem('queen_voice_preset') || 'priya';
+      var av = localStorage.getItem('queen_avatar') || 'queen';
+      if (document.getElementById('voicePreset')) document.getElementById('voicePreset').value = vp;
+      if (document.getElementById('avatarSel')) document.getElementById('avatarSel').value = av;
+      applyAvatar(av);
+    })();
+
   </script>
 </body>
 </html>
