@@ -205,7 +205,7 @@
       b.scrollTop = b.scrollHeight;
     }
 
-       function callModel(modelName, q, key, cb) {
+          function callModel(modelName, q, key, cb) {
       var controller = new AbortController();
       var timer = setTimeout(function() { controller.abort(); }, 25000);
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
@@ -213,8 +213,8 @@
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Reply very shortly (1-2 sentences max) as Queen in same language: ' + q }] }],
-          generationConfig: { maxOutputTokens: 150 }
+          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Ek dost ki tarah saral Hindi ya Hinglish mein chhota aur saaf jawab do: ' + q }] }],
+          generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
       })
       .then(function(r) { clearTimeout(timer); return r.json(); })
@@ -232,17 +232,40 @@
       var btn = document.getElementById('sbtn');
       btn.disabled = true; btn.innerText = '...';
 
+      var box = document.getElementById('chatBox');
+      var loadDiv = document.createElement('div');
+      loadDiv.className = 'msg ai';
+      loadDiv.style.fontStyle = 'italic';
+      loadDiv.style.opacity = '0.8';
+      loadDiv.innerText = 'Bas ek second...';
+      box.appendChild(loadDiv);
+      box.scrollTop = box.scrollHeight;
+
+      var statusMsgs = ['Bas ek second...', 'Queen soch rahi hai...', 'Jawab taiyaar ho raha hai...'];
+      var sIdx = 0;
+      var loadTimer = setInterval(function() {
+        sIdx = (sIdx + 1) % statusMsgs.length;
+        loadDiv.innerText = statusMsgs[sIdx];
+      }, 2500);
+
       var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite'];
       var idx = 0;
 
+      function clearLoader() {
+        clearInterval(loadTimer);
+        if (loadDiv && loadDiv.parentNode) loadDiv.parentNode.removeChild(loadDiv);
+      }
+
       function tryNext() {
         if (idx >= models.length) {
+          clearLoader();
           msg('Abhi sabhi servers busy hain, 10 second baad try karein.', 'err');
           btn.disabled = false; btn.innerText = 'Send';
           return;
         }
         callModel(models[idx], q, key, function(err, d) {
           if (!err && d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
+            clearLoader();
             var rep = d.candidates[0].content.parts[0].text;
             msg(rep, 'ai');
             document.getElementById('status').innerText = '"' + rep + '"';
