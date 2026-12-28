@@ -368,22 +368,40 @@
       </div>
   <script>
     window.onerror = function(msg, url, line) {
-  alert('Error Line ' + line + ': ' + msg);
-};
+      alert('Error Line ' + line + ': ' + msg);
+    };
 
-    var tasks = [{ time: '07:00', text: 'Wake up & water', done: false }, { time: '09:00', text: 'Work / Study', done: false }];
+    var tasks = [
+      { time: '07:00', text: 'Wake up & water', done: false },
+      { time: '09:00', text: 'Work / Study', done: false }
+    ];
     var isConversing = false;
     var lastLang = 'hi-IN';
 
-    try { var s = localStorage.getItem('queen_tasks'); if (s) tasks = JSON.parse(s); } catch (e) {}
+    try {
+      var s = localStorage.getItem('queen_tasks');
+      if (s) tasks = JSON.parse(s);
+    } catch (e) {}
 
+    // Tab Navigation (Supports both go() and showTab())
     function go(id) {
-      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
-      document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active'); });
-      document.getElementById(id).classList.add('active');
-      document.getElementById('b-' + id).classList.add('active');
+      document.querySelectorAll('.tab').forEach(function(t) {
+        t.classList.remove('active');
+        t.style.display = 'none';
+      });
+      document.querySelectorAll('nav button, .bottom-nav button').forEach(function(b) {
+        b.classList.remove('active');
+      });
+      var target = document.getElementById(id);
+      if (target) {
+        target.classList.add('active');
+        target.style.display = 'block';
+      }
+      var btn = document.getElementById('b-' + id);
+      if (btn) btn.classList.add('active');
       draw();
     }
+    function showTab(id) { go(id); }
 
     function draw() {
       try { localStorage.setItem('queen_tasks', JSON.stringify(tasks)); } catch (e) {}
@@ -411,432 +429,11 @@
     function tog(i) { tasks[i].done = !tasks[i].done; draw(); }
     function del(i) { tasks.splice(i, 1); draw(); }
 
-        function getPrefLang() {
+    function getPrefLang() {
       return localStorage.getItem('queen_lang') || 'auto';
     }
 
-    function saveS() {
-      localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
-      localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
-      localStorage.setItem('queen_wake', document.getElementById('wakeon').checked ? '1' : '0');
-      
-      var sel = document.getElementById('langSel').value;
-      localStorage.setItem('queen_lang', sel);
-      if (sel !== 'auto') lastLang = sel;
-      if (document.getElementById('voicePreset')) {
-        localStorage.setItem('queen_voice_preset', document.getElementById('voicePreset').value);
-      }
-      if (document.getElementById('avatarSel')) {
-        var newAv = document.getElementById('avatarSel').value;
-        localStorage.setItem('queen_avatar', newAv);
-        applyAvatar(newAv);
-      }
-      alert('Settings Save ho gayi!');
-    }
-
-    function detectLang(txt) {
-      var pref = getPrefLang();
-      if (pref !== 'auto') return pref;
-      if (/[\u0600-\u06FF]/.test(txt)) return 'ur-PK';
-      if (/[\u0900-\u097F]/.test(txt)) return 'hi-IN';
-      if (/[\u0980-\u09FF]/.test(txt)) return 'bn-IN';
-      if (/[\u0B80-\u0BFF]/.test(txt)) return 'ta-IN';
-      if (/[\u0C00-\u0C7F]/.test(txt)) return 'te-IN';
-      if (/[\u0A80-\u0AFF]/.test(txt)) return 'gu-IN';
-      if (/[\u0A00-\u0A7F]/.test(txt)) return 'pa-IN';
-      return 'en-IN';
-    }
-
-
-    function setOrbState(state, customText) {
-      var orb = document.getElementById('aiMicOrb');
-      var pill = document.getElementById('statePill');
-      var wrap = document.getElementById('avatarWrap');
-      var stopB = document.getElementById('stopTalkBtn');
-      if (!orb || !pill) return;
-
-      orb.className = 'ai-mic-orb';
-      wrap.classList.remove('speaking');    var vI = document.getElementById('vidIdle');
-    var vT = document.getElementById('vidTalk');
-    if (vI && vT) { vI.style.display = 'block'; vT.style.display = 'none'; }
-
-      if (state === 'listening') {
-        orb.classList.add('listening');
-        orb.innerText = '👂';
-        pill.classList.add('show');
-        pill.innerText = customText || (lastLang === 'en-IN' ? 'Queen is listening...' : 'Queen सुन रही है...');
-        if (stopB) stopB.style.display = 'inline-block';
-      } else if (state === 'thinking') {
-        orb.classList.add('thinking');
-        orb.innerText = '✨';
-        pill.classList.add('show');
-        pill.innerText = customText || (lastLang === 'en-IN' ? 'Just a second...' : 'बस एक सेकंड...');
-      } else if (state === 'speaking') {
-        orb.innerText = '🔊';
-        wrap.classList.add('speaking');
-        if (vI && vT) { vI.style.display = 'none'; vT.style.display = 'block'; vT.play(); }
-        
-        pill.classList.add('show');
-        pill.innerText = customText || (lastLang === 'en-IN' ? 'Queen is speaking...' : 'Queen बोल रही है...');
-      } else {
-        orb.innerText = '🎙️';
-        pill.classList.remove('show');
-        if (stopB) stopB.style.display = 'none';
-      }
-    }
-
-    function say(txt, onDone) {
-      if (localStorage.getItem('queen_voice') === '0') {
-        if (onDone) onDone();
-        return;
-      }
-      var cleanTxt = txt.replace(/\*/g, '').replace(/#/g, '');
-      var lang = detectLang(cleanTxt);
-      lastLang = lang;
-      setOrbState('speaking');
-
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
-        window.Capacitor.Plugins.TextToSpeech.speak({
-          text: cleanTxt,
-          lang: lang,
-          rate: getActiveVoice().rate,: 1.0,
-          pitch: getActiveVoice().pitch,: 1.0,
-          volume: 1.0,
-          category: 'ambient'
-        }).then(function() {
-          setOrbState('idle');
-          if (onDone) onDone();
-        }).catch(function() {
-          setOrbState('idle');
-          if (onDone) onDone();
-        });
-      } else if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(cleanTxt);
-        u.lang = lang;
-        u.volume = 1;
-        u.onend = function() { setOrbState('idle'); if (onDone) onDone(); };
-        u.onerror = function() { setOrbState('idle'); if (onDone) onDone(); };
-        window.speechSynthesis.speak(u);
-      } else {
-        setOrbState('idle');
-        if (onDone) onDone();
-      }
-    }
-
-    function toggleContinuousChat() {
-      if (isConversing) {
-        stopContinuousChat();
-        return;
-      }
-      var key = localStorage.getItem('queen_gemini_key') || '';
-      if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
-      isConversing = true;
-      startListeningRound();
-    }
-
-    function stopContinuousChat() {
-      isConversing = false;
-      setOrbState('idle');
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
-        try { window.Capacitor.Plugins.SpeechRecognition.stop(); } catch (e) {}
-      }
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
-        try { window.Capacitor.Plugins.TextToSpeech.stop(); } catch (e) {}
-      }
-    }
-
-    function startListeningRound() {
-      if (!isConversing) return;
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
-        var SR = window.Capacitor.Plugins.SpeechRecognition;
-        SR.requestPermissions().then(function() {
-          if (!isConversing) return;
-          setOrbState('listening');
-          return SR.start({
-            language: lastLang,
-            maxResults: 1,
-            partialResults: false,
-            popup: false
-          });
-        }).then(function(res) {
-          if (!isConversing) return;
-          if (res && res.matches && res.matches[0]) {
-            var q = res.matches[0];
-            document.getElementById('status').innerText = 'आप: "' + q + '"';
-            msg(q, 'user');
-            askAI(q, true);
-          } else {
-            setTimeout(function() { if (isConversing) startListeningRound(); }, 500);
-          }
-        }).catch(function() {
-          if (isConversing) {
-            setTimeout(function() { if (isConversing) startListeningRound(); }, 800);
-          }
-        });
-      } else {
-        isConversing = false;
-        setOrbState('idle');
-        alert('Continuous Native Mic sirf naye APK mein kaam karega.');
-      }
-    }
-
-    function msg(txt, who) {
-      var b = document.getElementById('chatBox');
-      if (!b) return;
-      var d = document.createElement('div');
-      d.className = 'msg ' + who;
-      d.innerText = txt;
-      b.appendChild(d);
-      b.scrollTop = b.scrollHeight;
-    }
-
-        function callModel(modelName, q, key, cb) {
-      fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
-          generationConfig: { maxOutputTokens: 160, temperature: 0.7 }
-        })
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(d) { cb(null, d); })
-      .catch(function(e) { cb(e, null); });
-    }
-
-      function openApp(intentUrl, fallbackUrl) {
-      var a = document.createElement('a');
-      a.href = intentUrl;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function() {
-        document.body.removeChild(a);
-        if (fallbackUrl) window.open(fallbackUrl, '_system');
-      }, 300);
-    }
-
-    function runSmartCommand(rawText) {
-      var q = rawText.toLowerCase().trim();
-
-      // 1. Call Command (जैसे: "9876543210 पर कॉल करो" या "call 9876543210")
-      var numMatch = q.match(/\b\d{10,12}\b/);
-      if (numMatch && (q.includes('call') || q.includes('कॉल') || q.includes('फोन') || q.includes('फ़ोन'))) {
-        openApp('tel:' + numMatch[0]);
-        return 'जी, ' + numMatch[0] + ' पर कॉल लगा रही हूँ।';
-      }
-
-      // 2. Apps Open Commands
-      if (q.includes('youtube') || q.includes('यूट्यूब')) {
-        openApp('intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end', 'https://youtube.com');
-        return 'YouTube खोल रही हूँ।';
-      }
-      if (q.includes('whatsapp') || q.includes('व्हाट्सएप') || q.includes('व्हाट्सऐप')) {
-        openApp('intent://send#Intent;scheme=whatsapp;package=com.whatsapp;end', 'https://wa.me');
-        return 'WhatsApp खोल रही हूँ।';
-      }
-      if (q.includes('instagram') || q.includes('इंस्टाग्राम') || q.includes('इंस्टा')) {
-        openApp('intent://instagram.com/#Intent;scheme=https;package=com.instagram.android;end', 'https://instagram.com');
-        return 'Instagram खोल रही हूँ।';
-      }
-      if (q.includes('facebook') || q.includes('फेसबुक')) {
-        openApp('intent://facewebmodal/f?href=https://facebook.com#Intent;scheme=fb;package=com.facebook.katana;end', 'https://facebook.com');
-        return 'Facebook खोल रही हूँ।';
-      }
-      if (q.includes('camera') || q.includes('कैमरा')) {
-        openApp('intent:#Intent;action=android.media.action.IMAGE_CAPTURE;end');
-        return 'कैमरा खोल रही हूँ।';
-      }
-      if (q.includes('map') || q.includes('मैप') || q.includes('नक्शा')) {
-        openApp('geo:0,0?q=', 'https://maps.google.com');
-        return 'Google Maps खोल रही हूँ।';
-      }
-      if (q.includes('play store') || q.includes('प्ले स्टोर')) {
-        openApp('market://search?q=', 'https://play.google.com/store');
-        return 'Play Store खोल रही हूँ।';
-      }
-
-      // 3. Phone System Settings (WiFi, Bluetooth, Airplane, Ring/Sound, Hotspot, Display, Torch Note)
-      if (q.includes('wifi') || q.includes('wi-fi') || q.includes('वाईफाई') || q.includes('वाई-फाई')) {
-        openApp('intent:#Intent;action=android.settings.WIFI_SETTINGS;end');
-        return 'WiFi सेटिंग खोल रही हूँ, वहाँ से ऑन या ऑफ़ कर लीजिए।';
-      }
-      if (q.includes('bluetooth') || q.includes('ब्लूटूथ')) {
-        openApp('intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end');
-        return 'Bluetooth सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('airplane') || q.includes('flight') || q.includes('एरोप्लेन') || q.includes('फ्लाइट')) {
-        openApp('intent:#Intent;action=android.settings.AIRPLANE_MODE_SETTINGS;end');
-        return 'एरोप्लेन मोड सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('sound') || q.includes('ring') || q.includes('रिंग') || q.includes('साउंड') || q.includes('वॉल्यूम') || q.includes('volume')) {
-        openApp('intent:#Intent;action=android.settings.SOUND_SETTINGS;end');
-        return 'साउंड और रिंग सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('hotspot') || q.includes('हॉटस्पॉट') || q.includes('data') || q.includes('डेटा') || q.includes('इंटरनेट')) {
-        openApp('intent:#Intent;action=android.settings.DATA_ROAMING_SETTINGS;end');
-        return 'मोबाइल डेटा और नेटवर्क सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('brightness') || q.includes('display') || q.includes('डिस्प्ले') || q.includes('ब्राइटनेस')) {
-        openApp('intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end');
-        return 'डिस्प्ले सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('setting') || q.includes('सेटिंग')) {
-        openApp('intent:#Intent;action=android.settings.SETTINGS;end');
-        return 'फ़ोन की सेटिंग खोल रही हूँ।';
-      }
-            if (q.includes('torch') || q.includes('flashlight') || q.includes('टॉर्च') || q.includes('फ्लैशलाइट')) {
-        var turnOn = !(q.includes('off') || q.includes('बंद') || q.includes('ऑफ'));
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-          Capacitor.Plugins.QueenControl.setTorch({ on: turnOn });
-          return turnOn ? 'टॉर्च ऑन कर दी है।' : 'टॉर्च बंद कर दी है।';
-        }
-        return 'टॉर्च कंट्रोल उपलब्ध नहीं है।';
-      }
-      if (q.includes('volume up') || q.includes('आवाज बढ़ा') || q.includes('आवाज़ बढ़ा') || q.includes('वॉल्यूम बढ़ा')) {
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-          Capacitor.Plugins.QueenControl.setVolume({ action: 'up' });
-          return 'वॉल्यूम बढ़ा दिया है।';
-        }
-      }
-      if (q.includes('volume down') || q.includes('आवाज कम') || q.includes('आवाज़ कम') || q.includes('वॉल्यूम कम')) {
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-          Capacitor.Plugins.QueenControl.setVolume({ action: 'down' });
-          return 'वॉल्यूम कम कर दिया है।';
-        }
-      }
-      if (q.includes('silent') || q.includes('mute') || q.includes('साइलेंट') || q.includes('म्यूट')) {
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-          Capacitor.Plugins.QueenControl.setVolume({ action: 'mute' });
-          return 'फ़ोन को साइलेंट मोड पर कर दिया है।';
-        }
-      }
-      if (q.includes('vibrate') || q.includes('वाइब्रेट')) {
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-          Capacitor.Plugins.QueenControl.setVolume({ action: 'vibrate' });
-          return 'फ़ोन को वाइब्रेट मोड पर कर दिया है।';
-        }
-      }
-
-      // 4. Google Search
-      if (q.includes('google पर') || q.includes('search ') || q.includes('सर्च करो')) {
-        var term = rawText.replace(/google पर|search|सर्च करो/gi, '').trim();
-        openApp('https://www.google.com/search?q=' + encodeURIComponent(term), 'https://www.google.com/search?q=' + encodeURIComponent(term));
-        return 'Google पर ' + term + ' सर्च कर रही हूँ।';
-      }
-      if (q.includes('time') || q.includes('समय') || q.includes('कितने बजे')) {
-        var now = new Date();
-        return 'अभी समय हुआ है ' + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
-      }
-      if (q.includes('date') || q.includes('तारीख') || q.includes('आज क्या दिन')) {
-        var today = new Date();
-        return 'आज ' + today.toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' है।';
-      }
-      
-      return null; // कोई सिस्टम कमांड नहीं मिला, अब Gemini को भेजें
-    }
-    function askFromChat() {
-      var q = document.getElementById('q').value.trim();
-      if (!q) return;
-      var key = localStorage.getItem('queen_gemini_key') || '';
-      if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
-      msg(q, 'user');
-      document.getElementById('q').value = '';
-      askAI(q, false);
-    }
-
-    function askAI(q, fromVoice) {
-            var cmdReply = runSmartCommand(q);
-      if (cmdReply) {
-        msg(cmdReply, 'bot');
-        say(cmdReply, fromVoice ? function() { startListenLoop(); } : null);
-        return;
-      }
-      
-      var key = localStorage.getItem('queen_gemini_key') || '';
-      var btn = document.getElementById('sbtn');
-      if (btn) { btn.disabled = true; btn.innerText = '...'; }
-      if (fromVoice) setOrbState('thinking');
-
-      var box = document.getElementById('chatBox');
-      var loadDiv = document.createElement('div');
-      loadDiv.className = 'msg ai';
-      loadDiv.style.fontStyle = 'italic';
-      loadDiv.innerText = 'बस राजा जी एक सेकंड...';
-      if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
-
-      var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
-      var idx = 0;
-      var lastErr = '';
-
-      function clearLoader() {
-        if (loadDiv && loadDiv.parentNode) loadDiv.parentNode.removeChild(loadDiv);
-      }
-
-      function tryNext() {
-        if (idx >= models.length) {
-          clearLoader();
-          msg('Error: ' + (lastErr || 'Sabhi servers busy hain, thodi der baad try karein.'), 'err');
-          if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
-          if (fromVoice && isConversing) startListeningRound();
-          return;
-        }
-        callModel(models[idx], q, key, function(err, d) {
-          if (!err && d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
-            clearLoader();
-            var rep = d.candidates[0].content.parts[0].text;
-            msg(rep, 'ai');
-            document.getElementById('status').innerText = '"' + rep + '"';
-            if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
-            say(rep, function() {
-              if (fromVoice && isConversing) {
-                setTimeout(function() { startListeningRound(); }, 300);
-              }
-            });
-          } else {
-            lastErr = (d && d.error && d.error.message) ? d.error.message : (err ? err.message : 'Unknown error');
-            idx++;
-            tryNext();
-          }
-        });
-      }
-      tryNext();
-    }
-
-    try {
-            document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
-      document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
-            if (document.getElementById('wakeon')) {
-        document.getElementById('wakeon').checked = localStorage.getItem('queen_wake') === '1';
-            }
-      
-      if (document.getElementById('langSel')) {
-        document.getElementById('langSel').value = localStorage.getItem('queen_lang') || 'auto';
-        if (localStorage.getItem('queen_lang') && localStorage.getItem('queen_lang') !== 'auto') {
-          lastLang = localStorage.getItem('queen_lang');
-        }
-      }
-
-    } catch (e) {}
-    draw();
-        // Phase 3: In-App "Hey Queen" Hands-Free Wake Word
-    function checkWakeWord(spokenText) {
-      var wakeEnabled = localStorage.getItem('queen_wake') === '1';
-      if (!wakeEnabled) return false;
-      var lower = spokenText.toLowerCase();
-      if (lower.includes('hey queen') || lower.includes('हे क्वीन') || lower.includes('हाय क्वीन') || lower.includes('सुनो क्वीन')) {
-        var cleaned = spokenText.replace(/hey queen|हे क्वीन|हाय क्वीन|सुनो क्वीन/gi, '').trim();
-        if (!cleaned) {
-          say('जी अल्ताफ़, बोलिए मैं सुन रही हूँ।', function() { startListenLoop(); });
-          return true;
-        }
-        askAI(cleaned, true);
-        return true;
-      }
-      return false;
-    }
-        // Phase 4: 5 Indian Female Voice Presets
+    // 5 Indian Female Voice Presets
     var VOICE_PRESETS = {
       priya:  { rate: 1.05, pitch: 1.25, label: 'प्रिया' },
       ananya: { rate: 0.96, pitch: 1.05, label: 'अनन्या' },
@@ -877,41 +474,449 @@
       }
     }
 
-    // Load saved Voice & Avatar on startup
-    (function loadPhase4() {
-      var vp = localStorage.getItem('queen_voice_preset') || 'priya';
+    function saveS() {
+      if (document.getElementById('akey')) {
+        localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
+      }
+      if (document.getElementById('von')) {
+        localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
+      }
+      if (document.getElementById('wakeon')) {
+        localStorage.setItem('queen_wake', document.getElementById('wakeon').checked ? '1' : '0');
+      }
+      if (document.getElementById('langSel')) {
+        var sel = document.getElementById('langSel').value;
+        localStorage.setItem('queen_lang', sel);
+        if (sel !== 'auto') lastLang = sel;
+      }
+      if (document.getElementById('voicePreset')) {
+        localStorage.setItem('queen_voice_preset', document.getElementById('voicePreset').value);
+      }
+      if (document.getElementById('avatarSel')) {
+        var newAv = document.getElementById('avatarSel').value;
+        localStorage.setItem('queen_avatar', newAv);
+        applyAvatar(newAv);
+      }
+      alert('Settings Save ho gayi!');
+    }
+
+    function detectLang(txt) {
+      var pref = getPrefLang();
+      if (pref !== 'auto') return pref;
+      if (/[\u0600-\u06FF]/.test(txt)) return 'ur-PK';
+      if (/[\u0900-\u097F]/.test(txt)) return 'hi-IN';
+      if (/[\u0980-\u09FF]/.test(txt)) return 'bn-IN';
+      if (/[\u0B80-\u0BFF]/.test(txt)) return 'ta-IN';
+      if (/[\u0C00-\u0C7F]/.test(txt)) return 'te-IN';
+      if (/[\u0A80-\u0AFF]/.test(txt)) return 'gu-IN';
+      if (/[\u0A00-\u0A7F]/.test(txt)) return 'pa-IN';
+      return 'en-IN';
+    }
+
+    function setOrbState(state, customText) {
+      var pill = document.getElementById('orbStatus') || document.getElementById('statePill');
+      var vI = document.getElementById('vidIdle');
+      var vT = document.getElementById('vidTalk');
       var av = localStorage.getItem('queen_avatar') || 'queen';
-      if (document.getElementById('voicePreset')) document.getElementById('voicePreset').value = vp;
-      if (document.getElementById('avatarSel')) document.getElementById('avatarSel').value = av;
-      applyAvatar(av);
-    })();
-      // Safety Fix: Ensure Tab Navigation & Buttons Always Work
-    function showTab(tabId) {
-      var tabs = document.querySelectorAll('.tab');
-      for (var i = 0; i < tabs.length; i++) {
-        tabs[i].style.display = 'none';
-        tabs[i].classList.remove('active');
+
+      if (av === 'queen' && vI && vT) {
+        if (state === 'speaking') {
+          vI.style.display = 'none';
+          vT.style.display = 'block';
+          try { vT.play(); } catch (e) {}
+        } else {
+          vI.style.display = 'block';
+          vT.style.display = 'none';
+        }
       }
-      var target = document.getElementById(tabId);
-      if (target) {
-        target.style.display = 'block';
-        target.classList.add('active');
+
+      if (pill) {
+        if (state === 'listening') {
+          pill.innerText = customText || (lastLang === 'en-IN' ? '✨ Queen is listening...' : '✨ Queen सुन रही है...');
+        } else if (state === 'thinking') {
+          pill.innerText = customText || (lastLang === 'en-IN' ? '⚡ Just a second...' : '⚡ बस एक सेकंड...');
+        } else if (state === 'speaking') {
+          pill.innerText = customText || (lastLang === 'en-IN' ? '🔊 Queen is speaking...' : '🔊 Queen बोल रही है...');
+        } else {
+          pill.innerText = '🎙️ बोलने के लिए माइक दबाएँ';
+        }
       }
     }
 
-    function stopAllVoice() {
-      try {
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech) {
-          Capacitor.Plugins.TextToSpeech.stop();
-        }
-        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SpeechRecognition) {
-          Capacitor.Plugins.SpeechRecognition.stop();
-        }
-      } catch (e) {}
-      var st = document.getElementById('orbStatus');
-      if (st) st.innerText = '⏸️ रुक गया है (Tap Mic to talk)';
+    function say(txt, onDone) {
+      if (localStorage.getItem('queen_voice') === '0') {
+        if (onDone) onDone();
+        return;
+      }
+      var cleanTxt = txt.replace(/\*/g, '').replace(/#/g, '');
+      var lang = detectLang(cleanTxt);
+      var voice = getActiveVoice();
+      lastLang = lang;
+      setOrbState('speaking');
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+        window.Capacitor.Plugins.TextToSpeech.speak({
+          text: cleanTxt,
+          lang: lang,
+          rate: voice.rate,
+          pitch: voice.pitch,
+          volume: 1.0,
+          category: 'ambient'
+        }).then(function() {
+          setOrbState('idle');
+          if (onDone) onDone();
+        }).catch(function() {
+          setOrbState('idle');
+          if (onDone) onDone();
+        });
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(cleanTxt);
+        u.lang = lang;
+        u.rate = voice.rate;
+        u.pitch = voice.pitch;
+        u.volume = 1;
+        u.onend = function() { setOrbState('idle'); if (onDone) onDone(); };
+        u.onerror = function() { setOrbState('idle'); if (onDone) onDone(); };
+        window.speechSynthesis.speak(u);
+      } else {
+        setOrbState('idle');
+        if (onDone) onDone();
+      }
     }
 
+    function toggleContinuousChat() {
+      if (isConversing) {
+        stopContinuousChat();
+        return;
+      }
+      var key = localStorage.getItem('queen_gemini_key') || '';
+      if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
+      isConversing = true;
+      startListeningRound();
+    }
+
+    function startListenLoop() {
+      if (!isConversing) {
+        toggleContinuousChat();
+      } else {
+        startListeningRound();
+      }
+    }
+
+    function stopContinuousChat() {
+      isConversing = false;
+      setOrbState('idle');
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+        try { window.Capacitor.Plugins.SpeechRecognition.stop(); } catch (e) {}
+      }
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+        try { window.Capacitor.Plugins.TextToSpeech.stop(); } catch (e) {}
+      }
+    }
+    function stopAllVoice() { stopContinuousChat(); }
+
+    function checkWakeWord(spokenText) {
+      var wakeEnabled = localStorage.getItem('queen_wake') === '1';
+      if (!wakeEnabled) return false;
+      var lower = spokenText.toLowerCase();
+      if (lower.includes('hey queen') || lower.includes('हे क्वीन') || lower.includes('हाय क्वीन') || lower.includes('सुनो क्वीन')) {
+        var cleaned = spokenText.replace(/hey queen|हे क्वीन|हाय क्वीन|सुनो क्वीन/gi, '').trim();
+        if (!cleaned) {
+          say('जी अल्ताफ़, बोलिए मैं सुन रही हूँ।', function() { startListeningRound(); });
+          return true;
+        }
+        askAI(cleaned, true);
+        return true;
+      }
+      return false;
+    }
+
+    function startListeningRound() {
+      if (!isConversing) return;
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+        var SR = window.Capacitor.Plugins.SpeechRecognition;
+        SR.requestPermissions().then(function() {
+          if (!isConversing) return;
+          setOrbState('listening');
+          return SR.start({
+            language: lastLang,
+            maxResults: 1,
+            partialResults: false,
+            popup: false
+          });
+        }).then(function(res) {
+          if (!isConversing) return;
+          if (res && res.matches && res.matches[0]) {
+            var q = res.matches[0];
+            var cap = document.getElementById('lastHeard') || document.getElementById('status');
+            if (cap) cap.innerText = 'आप: "' + q + '"';
+            msg(q, 'user');
+            if (!checkWakeWord(q)) askAI(q, true);
+          } else {
+            setTimeout(function() { if (isConversing) startListeningRound(); }, 500);
+          }
+        }).catch(function() {
+          if (isConversing) {
+            setTimeout(function() { if (isConversing) startListeningRound(); }, 800);
+          }
+        });
+      } else {
+        isConversing = false;
+        setOrbState('idle');
+        alert('Continuous Native Mic sirf naye APK mein kaam karega.');
+      }
+    }
+
+    function msg(txt, who) {
+      var b = document.getElementById('chatBox');
+      if (!b) return;
+      var d = document.createElement('div');
+      d.className = 'msg ' + who;
+      d.innerText = txt;
+      b.appendChild(d);
+      b.scrollTop = b.scrollHeight;
+    }
+
+    function callModel(modelName, q, key, cb) {
+      fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
+          generationConfig: { maxOutputTokens: 160, temperature: 0.7 }
+        })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(d) { cb(null, d); })
+      .catch(function(e) { cb(e, null); });
+    }
+
+    function openApp(intentUrl, fallbackUrl) {
+      var a = document.createElement('a');
+      a.href = intentUrl;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() {
+        document.body.removeChild(a);
+        if (fallbackUrl) window.open(fallbackUrl, '_system');
+      }, 300);
+    }
+
+    function runSmartCommand(rawText) {
+      var q = rawText.toLowerCase().trim();
+
+      var numMatch = q.match(/\b\d{10,12}\b/);
+      if (numMatch && (q.includes('call') || q.includes('कॉल') || q.includes('फोन') || q.includes('फ़ोन'))) {
+        openApp('tel:' + numMatch[0]);
+        return 'जी, ' + numMatch[0] + ' पर कॉल लगा रही हूँ।';
+      }
+
+      if (q.includes('youtube') || q.includes('यूट्यूब')) {
+        openApp('intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end', 'https://youtube.com');
+        return 'YouTube खोल रही हूँ।';
+      }
+      if (q.includes('whatsapp') || q.includes('व्हाट्सएप') || q.includes('व्हाट्सऐप')) {
+        openApp('intent://send#Intent;scheme=whatsapp;package=com.whatsapp;end', 'https://wa.me');
+        return 'WhatsApp खोल रही हूँ।';
+      }
+      if (q.includes('instagram') || q.includes('इंस्टाग्राम') || q.includes('इंस्टा')) {
+        openApp('intent://instagram.com/#Intent;scheme=https;package=com.instagram.android;end', 'https://instagram.com');
+        return 'Instagram खोल रही हूँ।';
+      }
+      if (q.includes('facebook') || q.includes('फेसबुक')) {
+        openApp('intent://facewebmodal/f?href=https://facebook.com#Intent;scheme=fb;package=com.facebook.katana;end', 'https://facebook.com');
+        return 'Facebook खोल रही हूँ।';
+      }
+      if (q.includes('camera') || q.includes('कैमरा')) {
+        openApp('intent:#Intent;action=android.media.action.IMAGE_CAPTURE;end');
+        return 'कैमरा खोल रही हूँ।';
+      }
+      if (q.includes('map') || q.includes('मैप') || q.includes('नक्शा')) {
+        openApp('geo:0,0?q=', 'https://maps.google.com');
+        return 'Google Maps खोल रही हूँ।';
+      }
+      if (q.includes('play store') || q.includes('प्ले स्टोर')) {
+        openApp('market://search?q=', 'https://play.google.com/store');
+        return 'Play Store खोल रही हूँ।';
+      }
+
+      if (q.includes('wifi') || q.includes('wi-fi') || q.includes('वाईफाई') || q.includes('वाई-फाई')) {
+        openApp('intent:#Intent;action=android.settings.WIFI_SETTINGS;end');
+        return 'WiFi सेटिंग खोल रही हूँ, वहाँ से ऑन या ऑफ़ कर लीजिए।';
+      }
+      if (q.includes('bluetooth') || q.includes('ब्लूटूथ')) {
+        openApp('intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end');
+        return 'Bluetooth सेटिंग खोल रही हूँ।';
+      }
+      if (q.includes('airplane') || q.includes('flight') || q.includes('एरोप्लेन') || q.includes('फ्लाइट')) {
+        openApp('intent:#Intent;action=android.settings.AIRPLANE_MODE_SETTINGS;end');
+        return 'एरोप्लेन मोड सेटिंग खोल रही हूँ।';
+      }
+      if (q.includes('torch') || q.includes('flashlight') || q.includes('टॉर्च') || q.includes('फ्लैशलाइट')) {
+        var turnOn = !(q.includes('off') || q.includes('बंद') || q.includes('ऑफ'));
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setTorch({ on: turnOn });
+          return turnOn ? 'टॉर्च ऑन कर दी है।' : 'टॉर्च बंद कर दी है।';
+        }
+        return 'टॉर्च कंट्रोल उपलब्ध नहीं है।';
+      }
+      if (q.includes('volume up') || q.includes('आवाज बढ़ा') || q.includes('आवाज़ बढ़ा') || q.includes('वॉल्यूम बढ़ा')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'up' });
+          return 'वॉल्यूम बढ़ा दिया है।';
+        }
+      }
+      if (q.includes('volume down') || q.includes('आवाज कम') || q.includes('आवाज़ कम') || q.includes('वॉल्यूम कम')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'down' });
+          return 'वॉल्यूम कम कर दिया है।';
+        }
+      }
+      if (q.includes('silent') || q.includes('mute') || q.includes('साइलेंट') || q.includes('म्यूट')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'mute' });
+          return 'फ़ोन को साइलेंट मोड पर कर दिया है।';
+        }
+      }
+      if (q.includes('vibrate') || q.includes('वाइब्रेट')) {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.setVolume({ action: 'vibrate' });
+          return 'फ़ोन को वाइब्रेट मोड पर कर दिया है।';
+        }
+      }
+      if (q.includes('sound') || q.includes('ring') || q.includes('रिंग') || q.includes('साउंड') || q.includes('वॉल्यूम') || q.includes('volume')) {
+        openApp('intent:#Intent;action=android.settings.SOUND_SETTINGS;end');
+        return 'साउंड और रिंग सेटिंग खोल रही हूँ।';
+      }
+      if (q.includes('hotspot') || q.includes('हॉटस्पॉट') || q.includes('data') || q.includes('डेटा') || q.includes('इंटरनेट')) {
+        openApp('intent:#Intent;action=android.settings.DATA_ROAMING_SETTINGS;end');
+        return 'मोबाइल डेटा और नेटवर्क सेटिंग खोल रही हूँ।';
+      }
+      if (q.includes('brightness') || q.includes('display') || q.includes('डिस्प्ले') || q.includes('ब्राइटनेस')) {
+        openApp('intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end');
+        return 'डिस्प्ले सेटिंग खोल रही हूँ।';
+      }
+      if (q.includes('setting') || q.includes('सेटिंग')) {
+        openApp('intent:#Intent;action=android.settings.SETTINGS;end');
+        return 'फ़ोन की सेटिंग खोल रही हूँ।';
+      }
+
+      if (q.includes('google पर') || q.includes('search ') || q.includes('सर्च करो')) {
+        var term = rawText.replace(/google पर|search|सर्च करो/gi, '').trim();
+        openApp('https://www.google.com/search?q=' + encodeURIComponent(term), 'https://www.google.com/search?q=' + encodeURIComponent(term));
+        return 'Google पर ' + term + ' सर्च कर रही हूँ।';
+      }
+      if (q.includes('time') || q.includes('समय') || q.includes('कितने बजे')) {
+        var now = new Date();
+        return 'अभी समय हुआ है ' + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+      }
+      if (q.includes('date') || q.includes('तारीख') || q.includes('आज क्या दिन')) {
+        var today = new Date();
+        return 'आज ' + today.toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' है।';
+      }
+
+      return null;
+    }
+
+    function askFromChat() {
+      var q = document.getElementById('q').value.trim();
+      if (!q) return;
+      var key = localStorage.getItem('queen_gemini_key') || '';
+      if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
+      msg(q, 'user');
+      document.getElementById('q').value = '';
+      askAI(q, false);
+    }
+
+    function askAI(q, fromVoice) {
+      var cmdReply = runSmartCommand(q);
+      if (cmdReply) {
+        msg(cmdReply, 'ai');
+        say(cmdReply, function() {
+          if (fromVoice && isConversing) startListeningRound();
+        });
+        return;
+      }
+
+      var key = localStorage.getItem('queen_gemini_key') || '';
+      var btn = document.getElementById('sbtn');
+      if (btn) { btn.disabled = true; btn.innerText = '...'; }
+      if (fromVoice) setOrbState('thinking');
+
+      var box = document.getElementById('chatBox');
+      var loadDiv = document.createElement('div');
+      loadDiv.className = 'msg ai';
+      loadDiv.style.fontStyle = 'italic';
+      loadDiv.innerText = 'बस राजा जी एक सेकंड...';
+      if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
+
+      var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
+      var idx = 0;
+      var lastErr = '';
+
+      function clearLoader() {
+        if (loadDiv && loadDiv.parentNode) loadDiv.parentNode.removeChild(loadDiv);
+      }
+
+      function tryNext() {
+        if (idx >= models.length) {
+          clearLoader();
+          msg('Error: ' + (lastErr || 'Sabhi servers busy hain, thodi der baad try karein.'), 'err');
+          if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
+          if (fromVoice && isConversing) startListeningRound();
+          return;
+        }
+        callModel(models[idx], q, key, function(err, d) {
+          if (!err && d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
+            clearLoader();
+            var rep = d.candidates[0].content.parts[0].text;
+            msg(rep, 'ai');
+            var cap = document.getElementById('lastHeard') || document.getElementById('status');
+            if (cap) cap.innerText = '"' + rep + '"';
+            if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
+            say(rep, function() {
+              if (fromVoice && isConversing) {
+                setTimeout(function() { startListeningRound(); }, 300);
+              }
+            });
+          } else {
+            lastErr = (d && d.error && d.error.message) ? d.error.message : (err ? err.message : 'Unknown error');
+            idx++;
+            tryNext();
+          }
+        });
+      }
+      tryNext();
+    }
+
+    // Load all saved settings on startup
+    try {
+      if (document.getElementById('akey')) {
+        document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
+      }
+      if (document.getElementById('von')) {
+        document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
+      }
+      if (document.getElementById('wakeon')) {
+        document.getElementById('wakeon').checked = localStorage.getItem('queen_wake') === '1';
+      }
+      if (document.getElementById('langSel')) {
+        var savedLang = localStorage.getItem('queen_lang') || 'auto';
+        document.getElementById('langSel').value = savedLang;
+        if (savedLang !== 'auto') lastLang = savedLang;
+      }
+      if (document.getElementById('voicePreset')) {
+        document.getElementById('voicePreset').value = localStorage.getItem('queen_voice_preset') || 'priya';
+      }
+      if (document.getElementById('avatarSel')) {
+        var savedAv = localStorage.getItem('queen_avatar') || 'queen';
+        document.getElementById('avatarSel').value = savedAv;
+        applyAvatar(savedAv);
+      }
+      draw();
+    } catch (e) {}
   </script>
 </body>
 </html>
