@@ -159,14 +159,31 @@
       <div id="tlist"></div>
     </div>
 
-    <div id="settings" class="tab">
+        <div id="settings" class="tab">
       <div class="card">
         <label><b>Gemini API Key</b></label>
         <input type="password" id="akey" placeholder="AIzaSy..." />
+
+        <label><b>Language (भाषा चुनें)</b></label>
+        <select id="langSel">
+          <option value="auto">🌐 Auto-Detect (अपने आप पहचानें)</option>
+          <option value="hi-IN">हिंदी (Hindi)</option>
+          <option value="en-IN">English (India)</option>
+          <option value="en-US">English (US)</option>
+          <option value="bn-IN">বাংলা (Bengali)</option>
+          <option value="ta-IN">தமிழ் (Tamil)</option>
+          <option value="te-IN">తెలుగు (Telugu)</option>
+          <option value="mr-IN">मराठी (Marathi)</option>
+          <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+          <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+          <option value="ur-PK">اردو (Urdu)</option>
+        </select>
+
         <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>
         <button class="btn" onclick="saveS()">Save Settings</button>
       </div>
     </div>
+
   </main>
 
   <nav>
@@ -217,13 +234,23 @@
     function tog(i) { tasks[i].done = !tasks[i].done; draw(); }
     function del(i) { tasks.splice(i, 1); draw(); }
 
+        function getPrefLang() {
+      return localStorage.getItem('queen_lang') || 'auto';
+    }
+
     function saveS() {
       localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
       localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
+      var sel = document.getElementById('langSel').value;
+      localStorage.setItem('queen_lang', sel);
+      if (sel !== 'auto') lastLang = sel;
       alert('Settings Save ho gayi!');
     }
 
     function detectLang(txt) {
+      var pref = getPrefLang();
+      if (pref !== 'auto') return pref;
+      if (/[\u0600-\u06FF]/.test(txt)) return 'ur-PK';
       if (/[\u0900-\u097F]/.test(txt)) return 'hi-IN';
       if (/[\u0980-\u09FF]/.test(txt)) return 'bn-IN';
       if (/[\u0B80-\u0BFF]/.test(txt)) return 'ta-IN';
@@ -232,6 +259,7 @@
       if (/[\u0A00-\u0A7F]/.test(txt)) return 'pa-IN';
       return 'en-IN';
     }
+
 
     function setOrbState(state, customText) {
       var orb = document.getElementById('aiMicOrb');
@@ -452,8 +480,15 @@
     }
 
     try {
-      document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
+            document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
       document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
+      if (document.getElementById('langSel')) {
+        document.getElementById('langSel').value = localStorage.getItem('queen_lang') || 'auto';
+        if (localStorage.getItem('queen_lang') && localStorage.getItem('queen_lang') !== 'auto') {
+          lastLang = localStorage.getItem('queen_lang');
+        }
+      }
+
     } catch (e) {}
     draw();
   </script>
