@@ -366,11 +366,11 @@
       <button type="button" class="nav-circle-btn nav-routine" onclick="showTab('routine')" title="Routine">📋</button>
       <button type="button" class="nav-circle-btn nav-set" onclick="showTab('settings')" title="Settings">⚙️</button>
       </div>
-window.onerror = function(msg, url, line) {
+  <script>
+    window.onerror = function(msg, url, line) {
   alert('Error Line ' + line + ': ' + msg);
 };
-  
-  <script>
+
     var tasks = [{ time: '07:00', text: 'Wake up & water', done: false }, { time: '09:00', text: 'Work / Study', done: false }];
     var isConversing = false;
     var lastLang = 'hi-IN';
