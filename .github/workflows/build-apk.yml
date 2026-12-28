@@ -40,6 +40,9 @@ jobs:
           npx cap init "Queen" "com.queen.ai" --web-dir www
           npx cap add android
           npx cap sync android
+          mkdir -p android/app/src/main/java/com/queen/ai
+          cp QueenControlPlugin.java android/app/src/main/java/com/queen/ai/
+          sed -i 's/super.onCreate(savedInstanceState);/registerPlugin(QueenControlPlugin.class);\n        super.onCreate(savedInstanceState);/' android/app/src/main/java/com/queen/ai/MainActivity.java
           sed -i '/<uses-permission android:name="android.permission.INTERNET" \/>/a \    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
           npx capacitor-assets generate --android
       - name: Build Debug APK
