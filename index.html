@@ -17,9 +17,22 @@
     /* Home Avatar Card - Background stays still */
     .avatar-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.08); text-align: center; }
     .avatar-wrap { position: relative; width: 100%; height: 350px; overflow: hidden; background: #ede7f6; }
-    .avatar-img {
+        .avatar-img {
       width: 100%; height: 100%; object-fit: cover; object-position: top;
       display: block;
+      transform-origin: center 75%;
+      animation: naturalBreath 4s ease-in-out infinite;
+    }
+    .avatar-wrap.speaking .avatar-img {
+      animation: naturalTalk 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes naturalBreath {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.022) translateY(-2px); }
+    }
+    @keyframes naturalTalk {
+      0% { transform: scale(1.015) translateY(0px); }
+      100% { transform: scale(1.032) translateY(-3px); }
     }
     /* Subtle breathing glow overlay so background doesn't shake */
     .avatar-glow {
