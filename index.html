@@ -13,44 +13,70 @@
     main { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 72px; }
     .tab { display: none; flex-direction: column; height: 100%; }
     .tab.active { display: flex; }
-    /* Animated Avatar Card */
+
+    /* Home Avatar Card - Background stays still */
     .avatar-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.08); text-align: center; }
-    .avatar-wrap { position: relative; width: 100%; height: 340px; overflow: hidden; background: #ede7f6; }
+    .avatar-wrap { position: relative; width: 100%; height: 350px; overflow: hidden; background: #ede7f6; }
     .avatar-img {
       width: 100%; height: 100%; object-fit: cover; object-position: top;
-      animation: breathe 3.8s ease-in-out infinite;
-      transform-origin: center bottom;
-      transition: filter 0.2s;
+      display: block;
     }
-    .avatar-wrap.speaking .avatar-img {
-      animation: talkBounce 0.45s ease-in-out infinite alternate;
-      filter: drop-shadow(0 0 12px #ab47bc);
+    /* Subtle breathing glow overlay so background doesn't shake */
+    .avatar-glow {
+      position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 0 0 rgba(171, 71, 188, 0);
+      transition: box-shadow 0.3s ease;
     }
-    .waves {
-      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      display: none; align-items: center; gap: 5px;
-      background: rgba(106, 27, 154, 0.9); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    .avatar-wrap.speaking .avatar-glow {
+      animation: speakGlow 1.1s ease-in-out infinite alternate;
     }
-    .avatar-wrap.speaking .waves { display: flex; }
-    .bar { width: 4px; height: 12px; background: #fff; border-radius: 2px; animation: wave 0.5s infinite alternate; }
-    .bar:nth-child(2) { animation-delay: 0.15s; height: 18px; }
-    .bar:nth-child(3) { animation-delay: 0.3s; height: 10px; }
+    @keyframes speakGlow {
+      from { box-shadow: inset 0 0 18px 2px rgba(171, 71, 188, 0.35); }
+      to { box-shadow: inset 0 0 38px 6px rgba(106, 27, 154, 0.65); }
+    }
 
-    @keyframes breathe {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.03) translateY(-3px); }
+    /* Custom AI Circle Mic next to Avatar */
+    .ai-mic-orb {
+      position: absolute; right: 14px; bottom: 14px;
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(106, 27, 154, 0.92); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; border: 3px solid #fff; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(106, 27, 154, 0.45);
+      transition: transform 0.2s, background 0.2s;
     }
-    @keyframes talkBounce {
-      0% { transform: scale(1.03) translateY(0) rotate(-0.4deg); }
-      100% { transform: scale(1.06) translateY(-6px) rotate(0.4deg); }
+    .ai-mic-orb.listening {
+      background: #e53935;
+      animation: orbPulse 1.2s infinite;
     }
-    @keyframes wave {
-      from { height: 5px; } to { height: 18px; }
+    .ai-mic-orb.thinking {
+      background: #fb8c00;
+      animation: orbSpin 1.4s linear infinite;
     }
+    @keyframes orbPulse {
+      0% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7); transform: scale(1); }
+      70% { box-shadow: 0 0 0 16px rgba(229, 57, 53, 0); transform: scale(1.06); }
+      100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); transform: scale(1); }
+    }
+    @keyframes orbSpin {
+      from { transform: rotate(0deg); } to { transform: rotate(360deg); }
+    }
+
+    /* Bottom Status Pill inside Avatar */
+    .state-pill {
+      position: absolute; left: 12px; bottom: 18px;
+      background: rgba(30, 12, 48, 0.78); color: #fff;
+      padding: 7px 14px; border-radius: 18px; font-size: 12px; font-weight: 600;
+      display: none; align-items: center; gap: 6px;
+    }
+    .state-pill.show { display: flex; }
 
     .info { padding: 12px; }
+    .status-text { font-size: 13px; color: #444; margin-top: 6px; min-height: 36px; line-height: 1.4; }
     .next-box { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; text-align: left; }
-    .quick-btn { background: #6a1b9a; color: #fff; border: none; padding: 12px 24px; border-radius: 24px; font-size: 14px; font-weight: 600; margin: 14px auto 0; display: block; cursor: pointer; }
+    .ctrl-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+    .quick-btn { background: #6a1b9a; color: #fff; border: none; padding: 11px 18px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .stop-btn { background: #d32f2f; color: #fff; border: none; padding: 11px 18px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; display: none; }
 
     /* Chat */
     .chat-box { flex: 1; background: #fff; border-radius: 14px; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; max-height: calc(100vh - 200px); }
@@ -83,25 +109,29 @@
       <div class="avatar-card">
         <div class="avatar-wrap" id="avatarWrap">
           <img src="queen_avatar.png" alt="Queen" class="avatar-img" />
-          <div class="waves"><div class="bar"></div><div class="bar"></div><div class="bar"></div><span>Bol rahi hai...</span></div>
+          <div class="avatar-glow"></div>
+          <div class="state-pill" id="statePill">Queen सुन रही है...</div>
+          <button class="ai-mic-orb" id="aiMicOrb" onclick="toggleContinuousChat()">🎙️</button>
         </div>
         <div class="info">
           <h3 style="color:#6a1b9a">Queen AI</h3>
-          <p id="status" style="font-size:13px;color:#555;margin-top:4px">"Namaste! Main Queen hoon."</p>
-          <div class="next-box" id="nextBox">Next: Loading...</div>
+          <p class="status-text" id="status">"नमस्ते! मैं क्वीन हूँ। बात करने के लिए माइक बटन दबाएं।"</p>
+          <div class="next-box" id="nextBox">Next: ...</div>
         </div>
       </div>
-      <button class="quick-btn" onclick="listenVoice()" style="background:#e53935;margin-bottom:6px;">🎙️ Queen se Baat Karein</button>
-      <button class="quick-btn" onclick="testVoice()">🔊 Awaaz Test Karein</button>
+      <div class="ctrl-row">
+        <button class="quick-btn" id="talkBtn" onclick="toggleContinuousChat()">🎙️ लगातार बात करें</button>
+        <button class="stop-btn" id="stopTalkBtn" onclick="stopContinuousChat()">⏹️ रोकें</button>
+      </div>
     </div>
 
     <div id="chat" class="tab">
       <div class="chat-box" id="chatBox">
-        <div class="msg ai">Namaste! Mujhse kuch bhi poochein.</div>
+        <div class="msg ai">नमस्ते! मुझसे किसी भी भाषा में पूछें।</div>
       </div>
       <div class="row">
-        <input id="q" style="flex:1" placeholder="Sawaal likhein..." onkeypress="if(event.key==='Enter') ask()" />
-        <button class="btn" id="sbtn" onclick="ask()">Send</button>
+        <input id="q" style="flex:1" placeholder="सवाल लिखें / Write here..." onkeypress="if(event.key==='Enter') askFromChat()" />
+        <button class="btn" id="sbtn" onclick="askFromChat()">Send</button>
       </div>
     </div>
 
@@ -118,7 +148,7 @@
       <div class="card">
         <label><b>Gemini API Key</b></label>
         <input type="password" id="akey" placeholder="AIzaSy..." />
-        <label><input type="checkbox" id="von" checked /> Voice ON (Awaaz)</label>
+        <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>
         <button class="btn" onclick="saveS()">Save Settings</button>
       </div>
     </div>
@@ -133,6 +163,9 @@
 
   <script>
     var tasks = [{ time: '07:00', text: 'Wake up & water', done: false }, { time: '09:00', text: 'Work / Study', done: false }];
+    var isConversing = false;
+    var lastLang = 'hi-IN';
+
     try { var s = localStorage.getItem('queen_tasks'); if (s) tasks = JSON.parse(s); } catch (e) {}
 
     function go(id) {
@@ -146,14 +179,17 @@
     function draw() {
       try { localStorage.setItem('queen_tasks', JSON.stringify(tasks)); } catch (e) {}
       var box = document.getElementById('tlist');
-      box.innerHTML = '';
-      var next = null;
-      for (var i = 0; i < tasks.length; i++) {
-        var t = tasks[i];
-        if (!t.done && !next) next = t;
-        box.innerHTML += '<div class="task"><span onclick="tog(' + i + ')">' + (t.done ? '✅ ' : '⬜ ') + (t.time ? t.time + ' ' : '') + t.text + '</span><button onclick="del(' + i + ')" style="border:none;background:none;color:red">✕</button></div>';
+      if (box) {
+        box.innerHTML = '';
+        var next = null;
+        for (var i = 0; i < tasks.length; i++) {
+          var t = tasks[i];
+          if (!t.done && !next) next = t;
+          box.innerHTML += '<div class="task"><span onclick="tog(' + i + ')">' + (t.done ? '✅ ' : '⬜ ') + (t.time ? t.time + ' ' : '') + t.text + '</span><button onclick="del(' + i + ')" style="border:none;background:none;color:red">✕</button></div>';
+        }
+        var nb = document.getElementById('nextBox');
+        if (nb) nb.innerText = next ? 'Next: ' + next.text + (next.time ? ' (' + next.time + ')' : '') : 'Sabhi task poore!';
       }
-      document.getElementById('nextBox').innerText = next ? 'Next: ' + next.text + (next.time ? ' (' + next.time + ')' : '') : 'Sabhi task poore!';
     }
 
     function addT() {
@@ -172,20 +208,59 @@
       alert('Settings Save ho gayi!');
     }
 
-        // --- Native Android Text-to-Speech (बोलने के लिए) ---
-    function say(txt) {
-      if (localStorage.getItem('queen_voice') === '0') return;
-      var wrap = document.getElementById('avatarWrap');
-      if (wrap) wrap.classList.add('speaking');
+    function detectLang(txt) {
+      if (/[\u0900-\u097F]/.test(txt)) return 'hi-IN';
+      if (/[\u0980-\u09FF]/.test(txt)) return 'bn-IN';
+      if (/[\u0B80-\u0BFF]/.test(txt)) return 'ta-IN';
+      if (/[\u0C00-\u0C7F]/.test(txt)) return 'te-IN';
+      if (/[\u0A80-\u0AFF]/.test(txt)) return 'gu-IN';
+      if (/[\u0A00-\u0A7F]/.test(txt)) return 'pa-IN';
+      return 'en-IN';
+    }
 
+    function setOrbState(state, customText) {
+      var orb = document.getElementById('aiMicOrb');
+      var pill = document.getElementById('statePill');
+      var wrap = document.getElementById('avatarWrap');
+      var stopB = document.getElementById('stopTalkBtn');
+      if (!orb || !pill) return;
+
+      orb.className = 'ai-mic-orb';
+      wrap.classList.remove('speaking');
+
+      if (state === 'listening') {
+        orb.classList.add('listening');
+        orb.innerText = '👂';
+        pill.classList.add('show');
+        pill.innerText = customText || (lastLang === 'en-IN' ? 'Queen is listening...' : 'Queen सुन रही है...');
+        if (stopB) stopB.style.display = 'inline-block';
+      } else if (state === 'thinking') {
+        orb.classList.add('thinking');
+        orb.innerText = '✨';
+        pill.classList.add('show');
+        pill.innerText = customText || (lastLang === 'en-IN' ? 'Just a second...' : 'बस एक सेकंड...');
+      } else if (state === 'speaking') {
+        orb.innerText = '🔊';
+        wrap.classList.add('speaking');
+        pill.classList.add('show');
+        pill.innerText = customText || (lastLang === 'en-IN' ? 'Queen is speaking...' : 'Queen बोल रही है...');
+      } else {
+        orb.innerText = '🎙️';
+        pill.classList.remove('show');
+        if (stopB) stopB.style.display = 'none';
+      }
+    }
+
+    function say(txt, onDone) {
+      if (localStorage.getItem('queen_voice') === '0') {
+        if (onDone) onDone();
+        return;
+      }
       var cleanTxt = txt.replace(/\*/g, '').replace(/#/g, '');
-            var lang = 'en-IN';
-      if (/[\u0900-\u097F]/.test(cleanTxt)) lang = 'hi-IN';      // Hindi / Marathi / Bhojpuri (Devanagari)
-      else if (/[\u0980-\u09FF]/.test(cleanTxt)) lang = 'bn-IN'; // Bengali
-      else if (/[\u0B80-\u0BFF]/.test(cleanTxt)) lang = 'ta-IN'; // Tamil
-      else if (/[\u0C00-\u0C7F]/.test(cleanTxt)) lang = 'te-IN'; // Telugu
-      else if (/[\u0A80-\u0AFF]/.test(cleanTxt)) lang = 'gu-IN'; // Gujarati
-      else if (/[\u0A00-\u0A7F]/.test(cleanTxt)) lang = 'pa-IN'; // Punjabi
+      var lang = detectLang(cleanTxt);
+      lastLang = lang;
+      setOrbState('speaking');
+
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
         window.Capacitor.Plugins.TextToSpeech.speak({
           text: cleanTxt,
@@ -195,111 +270,137 @@
           volume: 1.0,
           category: 'ambient'
         }).then(function() {
-          if (wrap) wrap.classList.remove('speaking');
+          setOrbState('idle');
+          if (onDone) onDone();
         }).catch(function() {
-          if (wrap) wrap.classList.remove('speaking');
+          setOrbState('idle');
+          if (onDone) onDone();
         });
       } else if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(cleanTxt);
         u.lang = lang;
         u.volume = 1;
-        u.onend = function() { if (wrap) wrap.classList.remove('speaking'); };
+        u.onend = function() { setOrbState('idle'); if (onDone) onDone(); };
+        u.onerror = function() { setOrbState('idle'); if (onDone) onDone(); };
         window.speechSynthesis.speak(u);
       } else {
-        if (wrap) wrap.classList.remove('speaking');
+        setOrbState('idle');
+        if (onDone) onDone();
       }
     }
 
-    // --- Native Android Speech Recognition (सुनने के लिए) ---
-    function listenVoice() {
-      var st = document.getElementById('status');
+    function toggleContinuousChat() {
+      if (isConversing) {
+        stopContinuousChat();
+        return;
+      }
+      var key = localStorage.getItem('queen_gemini_key') || '';
+      if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
+      isConversing = true;
+      startListeningRound();
+    }
+
+    function stopContinuousChat() {
+      isConversing = false;
+      setOrbState('idle');
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+        try { window.Capacitor.Plugins.SpeechRecognition.stop(); } catch (e) {}
+      }
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+        try { window.Capacitor.Plugins.TextToSpeech.stop(); } catch (e) {}
+      }
+    }
+
+    function startListeningRound() {
+      if (!isConversing) return;
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
         var SR = window.Capacitor.Plugins.SpeechRecognition;
         SR.requestPermissions().then(function() {
-          if (st) st.innerText = '"Sun rahi hoon... boliye"';
+          if (!isConversing) return;
+          setOrbState('listening');
           return SR.start({
-            language: 'hi-IN',
+            language: lastLang,
             maxResults: 1,
-            prompt: 'Queen sun rahi hai... Boliye',
             partialResults: false,
-            popup: true
+            popup: false
           });
         }).then(function(res) {
+          if (!isConversing) return;
           if (res && res.matches && res.matches[0]) {
             var q = res.matches[0];
-            go('chat');
-            document.getElementById('q').value = q;
-            ask();
+            document.getElementById('status').innerText = 'आप: "' + q + '"';
+            msg(q, 'user');
+            askAI(q, true);
+          } else {
+            setTimeout(function() { if (isConversing) startListeningRound(); }, 500);
           }
         }).catch(function() {
-          if (st) st.innerText = '"Awaaz samajh nahi aayi, dobara bolein."';
+          if (isConversing) {
+            setTimeout(function() { if (isConversing) startListeningRound(); }, 800);
+          }
         });
       } else {
-        alert('Native Mic sirf naye APK mein kaam karega.');
+        isConversing = false;
+        setOrbState('idle');
+        alert('Continuous Native Mic sirf naye APK mein kaam karega.');
       }
-    }
-    function testVoice() {
-      var t = 'Namaste! Main Queen hoon. Ab main bol bhi sakti hoon.';
-      document.getElementById('status').innerText = '"' + t + '"';
-      say(t);
     }
 
     function msg(txt, who) {
       var b = document.getElementById('chatBox');
+      if (!b) return;
       var d = document.createElement('div');
       d.className = 'msg ' + who;
       d.innerText = txt;
       b.appendChild(d);
       b.scrollTop = b.scrollHeight;
     }
-          function callModel(modelName, q, key, cb) {
+
+    function callModel(modelName, q, key, cb) {
       var controller = new AbortController();
       var timer = setTimeout(function() { controller.abort(); }, 25000);
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-                body: JSON.stringify({
+        body: JSON.stringify({
           contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Mohd Altaf (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
           generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
+      })
       .then(function(r) { clearTimeout(timer); return r.json(); })
       .then(function(d) { cb(null, d); })
       .catch(function(e) { clearTimeout(timer); cb(e, null); });
     }
 
-    function ask() {
+    function askFromChat() {
       var q = document.getElementById('q').value.trim();
       if (!q) return;
       var key = localStorage.getItem('queen_gemini_key') || '';
       if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
       msg(q, 'user');
       document.getElementById('q').value = '';
+      askAI(q, false);
+    }
+
+    function askAI(q, fromVoice) {
+      var key = localStorage.getItem('queen_gemini_key') || '';
       var btn = document.getElementById('sbtn');
-      btn.disabled = true; btn.innerText = '...';
+      if (btn) { btn.disabled = true; btn.innerText = '...'; }
+      if (fromVoice) setOrbState('thinking');
 
       var box = document.getElementById('chatBox');
       var loadDiv = document.createElement('div');
       loadDiv.className = 'msg ai';
       loadDiv.style.fontStyle = 'italic';
-      loadDiv.style.opacity = '0.8';
-      loadDiv.innerText = 'Bas ek second...';
-      box.appendChild(loadDiv);
-      box.scrollTop = box.scrollHeight;
+      loadDiv.innerText = 'बस एक सेकंड...';
+      if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
 
-      var statusMsgs = ['Bas ek second...', 'Queen soch rahi hai...', 'Jawab taiyaar ho raha hai...'];
-      var sIdx = 0;
-      var loadTimer = setInterval(function() {
-        sIdx = (sIdx + 1) % statusMsgs.length;
-        loadDiv.innerText = statusMsgs[sIdx];
-      }, 2500);
-
-            var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-2.5-flash'];
+      var models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-2.5-flash'];
       var idx = 0;
 
       function clearLoader() {
-        clearInterval(loadTimer);
         if (loadDiv && loadDiv.parentNode) loadDiv.parentNode.removeChild(loadDiv);
       }
 
@@ -307,7 +408,8 @@
         if (idx >= models.length) {
           clearLoader();
           msg('Abhi sabhi servers busy hain, 10 second baad try karein.', 'err');
-          btn.disabled = false; btn.innerText = 'Send';
+          if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
+          if (fromVoice && isConversing) startListeningRound();
           return;
         }
         callModel(models[idx], q, key, function(err, d) {
@@ -316,8 +418,12 @@
             var rep = d.candidates[0].content.parts[0].text;
             msg(rep, 'ai');
             document.getElementById('status').innerText = '"' + rep + '"';
-            say(rep);
-            btn.disabled = false; btn.innerText = 'Send';
+            if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
+            say(rep, function() {
+              if (fromVoice && isConversing) {
+                setTimeout(function() { startListeningRound(); }, 300);
+              }
+            });
           } else {
             idx++;
             tryNext();
@@ -325,7 +431,8 @@
         });
       }
       tryNext();
-    } 
+    }
+
     try {
       document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
       document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
