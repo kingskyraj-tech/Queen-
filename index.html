@@ -179,7 +179,9 @@
           <option value="ur-PK">اردو (Urdu)</option>
         </select>
 
-        <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>
+        <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>       
+        <label><input type="checkbox" id="wakeon" /> "Hey Queen" Hands-Free Mode (ऐप खुला रहने पर)</label>
+        
         <button class="btn" onclick="saveS()">Save Settings</button>
       </div>
     </div>
@@ -241,6 +243,8 @@
     function saveS() {
       localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
       localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
+      localStorage.setItem('queen_wake', document.getElementById('wakeon').checked ? '1' : '0');
+      
       var sel = document.getElementById('langSel').value;
       localStorage.setItem('queen_lang', sel);
       if (sel !== 'auto') lastLang = sel;
@@ -409,8 +413,8 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Mohd Altaf (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
-          generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
+          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
+          generationConfig: { maxOutputTokens: 160, temperature: 0.7 }
         })
       })
       .then(function(r) { return r.json(); })
@@ -612,6 +616,10 @@
     try {
             document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
       document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
+            if (document.getElementById('wakeon')) {
+        document.getElementById('wakeon').checked = localStorage.getItem('queen_wake') === '1';
+            }
+      
       if (document.getElementById('langSel')) {
         document.getElementById('langSel').value = localStorage.getItem('queen_lang') || 'auto';
         if (localStorage.getItem('queen_lang') && localStorage.getItem('queen_lang') !== 'auto') {
@@ -621,6 +629,22 @@
 
     } catch (e) {}
     draw();
+        // Phase 3: In-App "Hey Queen" Hands-Free Wake Word
+    function checkWakeWord(spokenText) {
+      var wakeEnabled = localStorage.getItem('queen_wake') === '1';
+      if (!wakeEnabled) return false;
+      var lower = spokenText.toLowerCase();
+      if (lower.includes('hey queen') || lower.includes('हे क्वीन') || lower.includes('हाय क्वीन') || lower.includes('सुनो क्वीन')) {
+        var cleaned = spokenText.replace(/hey queen|हे क्वीन|हाय क्वीन|सुनो क्वीन/gi, '').trim();
+        if (!cleaned) {
+          say('जी अल्ताफ़, बोलिए मैं सुन रही हूँ।', function() { startListenLoop(); });
+          return true;
+        }
+        askAI(cleaned, true);
+        return true;
+      }
+      return false;
+    }
   </script>
 </body>
 </html>
