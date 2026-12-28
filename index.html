@@ -169,6 +169,9 @@
       justify-content: center;
       gap: 20px;
       pointer-events: auto;
+      position: relative;
+      z-index: 10;
+      
     }
 
     .live-orb-btn {
@@ -210,6 +213,10 @@
 
     /* 3. Bottom Navigation Distinct Circular Animated Buttons */
     .bottom-nav, nav {
+      position: fixed !important;
+      bottom: 0; left: 0; right: 0;
+      z-index: 9999 !important;
+                            
       background: rgba(15, 23, 42, 0.92) !important;
       backdrop-filter: blur(12px);
       border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
@@ -875,6 +882,32 @@
       if (document.getElementById('avatarSel')) document.getElementById('avatarSel').value = av;
       applyAvatar(av);
     })();
+      // Safety Fix: Ensure Tab Navigation & Buttons Always Work
+    function showTab(tabId) {
+      var tabs = document.querySelectorAll('.tab');
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].style.display = 'none';
+        tabs[i].classList.remove('active');
+      }
+      var target = document.getElementById(tabId);
+      if (target) {
+        target.style.display = 'block';
+        target.classList.add('active');
+      }
+    }
+
+    function stopAllVoice() {
+      try {
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech) {
+          Capacitor.Plugins.TextToSpeech.stop();
+        }
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SpeechRecognition) {
+          Capacitor.Plugins.SpeechRecognition.stop();
+        }
+      } catch (e) {}
+      var st = document.getElementById('orbStatus');
+      if (st) st.innerText = '⏸️ रुक गया है (Tap Mic to talk)';
+    }
 
   </script>
 </body>
