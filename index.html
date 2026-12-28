@@ -172,24 +172,68 @@
       alert('Settings Save ho gayi!');
     }
 
+        // --- Native Android Text-to-Speech (बोलने के लिए) ---
     function say(txt) {
-      if (localStorage.getItem('queen_voice') === '0' || !window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(txt);
-      u.lang = /[\u0900-\u097F]/.test(txt) ? 'hi-IN' : 'en-IN';
-      u.volume = 1;
-      u.rate = 1.0;
-
+      if (localStorage.getItem('queen_voice') === '0') return;
       var wrap = document.getElementById('avatarWrap');
       if (wrap) wrap.classList.add('speaking');
-      u.onend = function() { if (wrap) wrap.classList.remove('speaking'); };
-      u.onerror = function() { if (wrap) wrap.classList.remove('speaking'); };
 
-      window.speechSynthesis.speak(u);
-      // Fallback timer to stop animation if WebView drops onend event
-      setTimeout(function() { if (wrap) wrap.classList.remove('speaking'); }, Math.max(2500, txt.length * 75));
+      var cleanTxt = txt.replace(/\*/g, '').replace(/#/g, '');
+      var lang = /[\u0900-\u097F]/.test(cleanTxt) ? 'hi-IN' : 'en-IN';
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+        window.Capacitor.Plugins.TextToSpeech.speak({
+          text: cleanTxt,
+          lang: lang,
+          rate: 1.0,
+          pitch: 1.0,
+          volume: 1.0,
+          category: 'ambient'
+        }).then(function() {
+          if (wrap) wrap.classList.remove('speaking');
+        }).catch(function() {
+          if (wrap) wrap.classList.remove('speaking');
+        });
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(cleanTxt);
+        u.lang = lang;
+        u.volume = 1;
+        u.onend = function() { if (wrap) wrap.classList.remove('speaking'); };
+        window.speechSynthesis.speak(u);
+      } else {
+        if (wrap) wrap.classList.remove('speaking');
+      }
     }
 
+    // --- Native Android Speech Recognition (सुनने के लिए) ---
+    function listenVoice() {
+      var st = document.getElementById('status');
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+        var SR = window.Capacitor.Plugins.SpeechRecognition;
+        SR.requestPermissions().then(function() {
+          if (st) st.innerText = '"Sun rahi hoon... boliye"';
+          return SR.start({
+            language: 'hi-IN',
+            maxResults: 1,
+            prompt: 'Queen sun rahi hai... Boliye',
+            partialResults: false,
+            popup: true
+          });
+        }).then(function(res) {
+          if (res && res.matches && res.matches[0]) {
+            var q = res.matches[0];
+            go('chat');
+            document.getElementById('q').value = q;
+            ask();
+          }
+        }).catch(function() {
+          if (st) st.innerText = '"Awaaz samajh nahi aayi, dobara bolein."';
+        });
+      } else {
+        alert('Native Mic sirf naye APK mein kaam karega.');
+      }
+    }
     function testVoice() {
       var t = 'Namaste! Main Queen hoon. Ab main bol bhi sakti hoon.';
       document.getElementById('status').innerText = '"' + t + '"';
