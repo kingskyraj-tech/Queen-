@@ -109,6 +109,154 @@
     nav { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: #fff; border-top: 1px solid #e1bee7; display: flex; }
     nav button { flex: 1; border: none; background: none; font-size: 11px; font-weight: 600; color: #7e6c96; cursor: pointer; }
     nav button.active { color: #6a1b9a; background: #f3e5f5; }
+      /* Full-Screen Home Avatar & Gemini Live Animated Buttons */
+    #home.tab {
+      position: relative;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: calc(100vh - 60px);
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    #home .avatar-full-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    #home .live-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.2) 45%, rgba(15, 23, 42, 0.35) 100%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 18px 14px 86px 14px;
+      pointer-events: none;
+    }
+
+    #home .live-status-pill {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(10px);
+      color: #e2e8f0;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      margin-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    #home .live-caption {
+      color: #ffffff;
+      font-size: 15px;
+      text-align: center;
+      max-width: 90%;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+
+    #home .live-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      pointer-events: auto;
+    }
+
+    .live-orb-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      color: #fff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+
+    .live-orb-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* 1. Mic Button (Gemini Live Purple-Cyan Pulse) */
+    .btn-live-mic {
+      width: 78px;
+      height: 78px;
+      font-size: 32px;
+      background: linear-gradient(135deg, #6366f1, #a855f7, #06b6d4);
+      background-size: 200% 200%;
+      animation: liveGradient 3s ease infinite, orbPulse 2s ease-in-out infinite;
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.75);
+    }
+
+    /* 2. Stop Button (Glowing Red Circle) */
+    .btn-live-stop {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+      animation: stopGlow 2.2s ease-in-out infinite;
+    }
+
+    /* 3. Bottom Navigation Distinct Circular Animated Buttons */
+    .bottom-nav, nav {
+      background: rgba(15, 23, 42, 0.92) !important;
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+      display: flex !important;
+      justify-content: space-around !important;
+      align-items: center !important;
+      padding: 8px 6px !important;
+    }
+
+    .nav-circle-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: navFloat 3s ease-in-out infinite;
+    }
+
+    .nav-home    { background: linear-gradient(135deg, #7c3aed, #ec4899); box-shadow: 0 0 12px rgba(124,58,237,0.6); }
+    .nav-chat    { background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 0 12px rgba(16,185,129,0.6); animation-delay: 0.4s; }
+    .nav-routine { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 0 12px rgba(245,158,11,0.6); animation-delay: 0.8s; }
+    .nav-set     { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 0 12px rgba(59,130,246,0.6); animation-delay: 1.2s; }
+
+    /* Animations */
+    @keyframes liveGradient {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(1);   box-shadow: 0 0 18px rgba(168,85,247,0.65); }
+      50%      { transform: scale(1.08); box-shadow: 0 0 32px rgba(6,182,212,0.95); }
+    }
+    @keyframes stopGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(239,68,68,0.5); }
+      50%      { box-shadow: 0 0 24px rgba(239,68,68,0.95); }
+    }
+    @keyframes navFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-3px); }
+    }
   </style>
 </head>
 <body>
@@ -118,25 +266,25 @@
   </header>
 
   <main>
-    <div id="home" class="tab active">
-      <div class="avatar-card">
-        <div class="avatar-wrap" id="avatarWrap">
-                    <video id="vidIdle" src="queen_idle.mp4" class="avatar-img" autoplay loop muted playsinline style="display:block;"></video>
-          <video id="vidTalk" src="queen_talk.mp4" class="avatar-img" autoplay loop muted playsinline style="display:none;"></video>
-          
-          <div class="avatar-glow"></div>
-          <div class="state-pill" id="statePill">Queen सुन रही है...</div>
-          <button class="ai-mic-orb" id="aiMicOrb" onclick="toggleContinuousChat()">🎙️</button>
+        <div id="home" class="tab active">
+      <!-- Full Screen Avatar Background -->
+      <video id="vidIdle" class="avatar-full-bg" src="queen_idle.mp4" autoplay loop muted playsinline></video>
+      <video id="vidTalk" class="avatar-full-bg" src="queen_talk.mp4" autoplay loop muted playsinline style="display:none;"></video>
+      <img id="avatarImg" class="avatar-full-bg" src="queen_simran.png" style="display:none;" alt="Avatar" />
+
+      <!-- Live Overlay & Animated Circular Buttons -->
+      <div class="live-overlay">
+        <div id="orbStatus" class="live-status-pill">✨ Queen is listening...</div>
+        <div id="lastHeard" class="live-caption"></div>
+
+        <div class="live-controls">
+          <button type="button" class="live-orb-btn btn-live-mic" onclick="startListenLoop()" title="लगातार बात करें">
+            🎙️
+          </button>
+          <button type="button" class="live-orb-btn btn-live-stop" onclick="stopAllVoice()" title="रोकें">
+            ⏹️
+          </button>
         </div>
-        <div class="info">
-          <h3 style="color:#6a1b9a">Queen AI</h3>
-          <p class="status-text" id="status">"नमस्ते! मैं क्वीन हूँ। बात करने के लिए माइक बटन दबाएं।"</p>
-          <div class="next-box" id="nextBox">Next: ...</div>
-        </div>
-      </div>
-      <div class="ctrl-row">
-        <button class="quick-btn" id="talkBtn" onclick="toggleContinuousChat()">🎙️ लगातार बात करें</button>
-        <button class="stop-btn" id="stopTalkBtn" onclick="stopContinuousChat()">⏹️ रोकें</button>
       </div>
     </div>
 
@@ -205,12 +353,12 @@
 
   </main>
 
-  <nav>
-    <button id="b-home" class="active" onclick="go('home')">🏠<br>Home</button>
-    <button id="b-chat" onclick="go('chat')">💬<br>Chat</button>
-    <button id="b-routine" onclick="go('routine')">📋<br>Routine</button>
-    <button id="b-settings" onclick="go('settings')">⚙️<br>Settings</button>
-  </nav>
+      <div class="bottom-nav">
+      <button type="button" class="nav-circle-btn nav-home" onclick="showTab('home')" title="Home">🏠</button>
+      <button type="button" class="nav-circle-btn nav-chat" onclick="showTab('chat')" title="Chat">💬</button>
+      <button type="button" class="nav-circle-btn nav-routine" onclick="showTab('routine')" title="Routine">📋</button>
+      <button type="button" class="nav-circle-btn nav-set" onclick="showTab('settings')" title="Settings">⚙️</button>
+      </div>
 
   <script>
     var tasks = [{ time: '07:00', text: 'Wake up & water', done: false }, { time: '09:00', text: 'Work / Study', done: false }];
@@ -608,7 +756,7 @@
       loadDiv.innerText = 'बस राजा जी एक सेकंड...';
       if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
 
-            var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
+      var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
       var idx = 0;
       var lastErr = '';
 
