@@ -50,7 +50,19 @@ jobs:
           cp QueenControlPlugin.java "$PKG_DIR/"
           PKG_NAME=$(grep -oP 'package\s+\K[^;]+' "$PKG_DIR/MainActivity.java")
           sed -i "1s/.*/package $PKG_NAME;/" "$PKG_DIR/QueenControlPlugin.java"
-          sed -i 's/super.onCreate(savedInstanceState);/registerPlugin(QueenControlPlugin.class);\n        super.onCreate(savedInstanceState);/' "$PKG_DIR/MainActivity.java"
+          cat <<EOF > "$PKG_DIR/MainActivity.java"
+          package $PKG_NAME;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+           @Override
+           public void onCreate(Bundle savedInstanceState) {
+               registerPlugin(QueenControlPlugin.class);
+               super.onCreate(savedInstanceState);
+           }
+          }
+          EOF
+
           npx capacitor-assets generate --android
       - name: Restore Permanent Keystore
         run: |
