@@ -743,17 +743,26 @@
       }
 
       if (q.includes('wifi') || q.includes('wi-fi') || q.includes('वाईफाई') || q.includes('वाई-फाई')) {
-        openApp('intent:#Intent;action=android.settings.WIFI_SETTINGS;end');
-        return 'WiFi सेटिंग खोल रही हूँ, वहाँ से ऑन या ऑफ़ कर लीजिए।';
+      if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+        Capacitor.Plugins.QueenControl.openSettings({ type: 'wifi' });
       }
+      return 'WiFi सेटिंग खोल रही हूँ।';
+          }
+      
       if (q.includes('bluetooth') || q.includes('ब्लूटूथ')) {
-        openApp('intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end');
-        return 'Bluetooth सेटिंग खोल रही हूँ।';
+      if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+        Capacitor.Plugins.QueenControl.openSettings({ type: 'bluetooth' });
       }
+      return 'Bluetooth सेटिंग खोल रही हूँ।';
+          }
+      
       if (q.includes('airplane') || q.includes('flight') || q.includes('एरोप्लेन') || q.includes('फ्लाइट')) {
-        openApp('intent:#Intent;action=android.settings.AIRPLANE_MODE_SETTINGS;end');
-        return 'एरोप्लेन मोड सेटिंग खोल रही हूँ।';
+      if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+        Capacitor.Plugins.QueenControl.openSettings({ type: 'airplane' });
       }
+      return 'एरोप्लेन मोड सेटिंग खोल रही हूँ।';
+          }
+      
       if (q.includes('torch') || q.includes('flashlight') || q.includes('टॉर्च') || q.includes('फ्लैशलाइट')) {
         var turnOn = !(q.includes('off') || q.includes('बंद') || q.includes('ऑफ'));
         if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
