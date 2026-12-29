@@ -733,17 +733,17 @@
         if (vidIdle) vidIdle.style.display = 'block';
       } else if (id === 'simran') {
         if (model3D) {
-          model3D.src = 'simran_3d.glb';
+          model3D.src = './simran_3d.glb';
           model3D.style.display = 'block';
         }
       } else if (id === 'zara') {
         if (model3D) {
-          model3D.src = 'zara_3d.glb';
+          model3D.src = './zara_3d.glb';
           model3D.style.display = 'block';
         }
       } else if (id === 'rani') {
         if (model3D) {
-          model3D.src = 'rani_3d.glb';
+          model3D.src = './rani_3d.glb';
           model3D.style.display = 'block';
         }
       } else {
@@ -1008,7 +1008,7 @@
               text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Rule 1: ' + langRule + ' Rule 2: ' + toneRule + ' User ka sawaal: ' + q
             }]
           }],
-          generationConfig: { maxOutputTokens: 600, temperature: 0.7 }
+          generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
       })
       .then(function(r) { return r.json(); })
@@ -1186,7 +1186,7 @@
       loadDiv.innerText = 'बस राजा जी एक सेकंड...';
       if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
 
-      var models = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
+      var MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
       var idx = 0;
       var lastErr = '';
 
