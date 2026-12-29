@@ -1,8 +1,10 @@
 package com.queen.ai;
 
 import android.content.Context;
+import android.content.Intent;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
+import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -46,6 +48,26 @@ public class QueenControlPlugin extends Plugin {
             call.resolve();
         } catch (Exception e) {
             call.reject("Volume error: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        String type = call.getString("type", "main");
+        try {
+            String action = Settings.ACTION_SETTINGS;
+            if ("wifi".equals(type)) action = Settings.ACTION_WIFI_SETTINGS;
+            else if ("bluetooth".equals(type)) action = Settings.ACTION_BLUETOOTH_SETTINGS;
+            else if ("airplane".equals(type)) action = Settings.ACTION_AIRPLANE_MODE_SETTINGS;
+            else if ("sound".equals(type)) action = Settings.ACTION_SOUND_SETTINGS;
+            else if ("display".equals(type)) action = Settings.ACTION_DISPLAY_SETTINGS;
+
+            Intent intent = new Intent(action);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Settings error: " + e.getMessage());
         }
     }
 }
