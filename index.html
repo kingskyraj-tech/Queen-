@@ -6,276 +6,18 @@
   <title>Queen AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #f5f0f9; color: #2e1a47; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    header { background: #6a1b9a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
-    header h1 { font-size: 20px; }
-    .badge { background: #e1bee7; color: #4a148c; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
-    main { flex: 1; overflow-y: auto; padding: 14px; padding-bottom: 72px; }
-    .tab { display: none; flex-direction: column; height: 100%; }
-    .tab.active { display: flex; }
-
-    /* Home Avatar Card - Background stays still */
-    .avatar-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.08); text-align: center; }
-    .avatar-wrap { position: relative; width: 100%; height: 440px; overflow: hidden; background: #ede7f6; }
-        .avatar-img {
-      width: 100%; height: 100%; object-fit: cover; object-position: top;
-      display: block;
-      transform-origin: center 75%;
-      animation: naturalBreath 4s ease-in-out infinite;
-    }
-    .avatar-wrap.speaking .avatar-img {
-      animation: naturalTalk 0.9s ease-in-out infinite alternate;
-    }
-    @keyframes naturalBreath {
-      0%, 100% { transform: scale(1) translateY(0px); }
-      50% { transform: scale(1.022) translateY(-2px); }
-    }
-    @keyframes naturalTalk {
-      0% { transform: scale(1.015) translateY(0px); }
-      100% { transform: scale(1.032) translateY(-3px); }
-    }
-    /* Subtle breathing glow overlay so background doesn't shake */
-    .avatar-glow {
-      position: absolute; inset: 0; pointer-events: none;
-      box-shadow: inset 0 0 0 0 rgba(171, 71, 188, 0);
-      transition: box-shadow 0.3s ease;
-    }
-    .avatar-wrap.speaking .avatar-glow {
-      animation: speakGlow 1.1s ease-in-out infinite alternate;
-    }
-    @keyframes speakGlow {
-      from { box-shadow: inset 0 0 18px 2px rgba(171, 71, 188, 0.35); }
-      to { box-shadow: inset 0 0 38px 6px rgba(106, 27, 154, 0.65); }
-    }
-
-    /* Custom AI Circle Mic next to Avatar */
-    .ai-mic-orb {
-      position: absolute; right: 14px; bottom: 14px;
-      width: 64px; height: 64px; border-radius: 50%;
-      background: rgba(106, 27, 154, 0.92); color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 26px; border: 3px solid #fff; cursor: pointer;
-      box-shadow: 0 4px 14px rgba(106, 27, 154, 0.45);
-      transition: transform 0.2s, background 0.2s;
-    }
-    .ai-mic-orb.listening {
-      background: #e53935;
-      animation: orbPulse 1.2s infinite;
-    }
-    .ai-mic-orb.thinking {
-      background: #fb8c00;
-      animation: orbSpin 1.4s linear infinite;
-    }
-    @keyframes orbPulse {
-      0% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7); transform: scale(1); }
-      70% { box-shadow: 0 0 0 16px rgba(229, 57, 53, 0); transform: scale(1.06); }
-      100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); transform: scale(1); }
-    }
-    @keyframes orbSpin {
-      from { transform: rotate(0deg); } to { transform: rotate(360deg); }
-    }
-
-    /* Bottom Status Pill inside Avatar */
-    .state-pill {
-      position: absolute; left: 12px; bottom: 18px;
-      background: rgba(30, 12, 48, 0.78); color: #fff;
-      padding: 7px 14px; border-radius: 18px; font-size: 12px; font-weight: 600;
-      display: none; align-items: center; gap: 6px;
-    }
-    .state-pill.show { display: flex; }
-
-    .info { padding: 12px; }
-    .status-text { font-size: 13px; color: #444; margin-top: 6px; min-height: 36px; line-height: 1.4; }
-    .next-box { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 13px; text-align: left; }
-    .ctrl-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
-    .quick-btn { background: #6a1b9a; color: #fff; border: none; padding: 11px 18px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .stop-btn { background: #d32f2f; color: #fff; border: none; padding: 11px 18px; border-radius: 22px; font-size: 13px; font-weight: 600; cursor: pointer; display: none; }
-
-    /* Chat */
-    .chat-box { flex: 1; background: #fff; border-radius: 14px; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; max-height: calc(100vh - 200px); }
-    .msg { padding: 9px 13px; border-radius: 12px; font-size: 14px; max-width: 85%; line-height: 1.4; white-space: pre-wrap; }
-    .user { background: #6a1b9a; color: #fff; align-self: flex-end; }
-    .ai { background: #f1e8f7; color: #2e1a47; align-self: flex-start; }
-    .err { background: #ffebee; color: #c62828; font-size: 12px; align-self: center; }
-    .row { display: flex; gap: 6px; margin-bottom: 10px; }
-    input, select { padding: 10px; border: 1px solid #d1c4e9; border-radius: 10px; font-size: 14px; background: #fff; }
-    .btn { background: #6a1b9a; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-
-    /* Routine & Settings */
-    .task { background: #fff; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .card { background: #fff; padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
-
-    /* Bottom Nav */
-    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: #fff; border-top: 1px solid #e1bee7; display: flex; }
-    nav button { flex: 1; border: none; background: none; font-size: 11px; font-weight: 600; color: #7e6c96; cursor: pointer; }
-    nav button.active { color: #6a1b9a; background: #f3e5f5; }
-      /* Full-Screen Home Avatar & Gemini Live Animated Buttons */
-    #home.tab {
-      position: relative;
-      padding: 0 !important;
+    html, body {
       margin: 0 !important;
-      height: calc(100vh - 60px);
-      overflow: hidden;
-      background: #0f172a;
-    }
-
-    #home .avatar-full-bg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 1;
-    }
-
-    #home .live-overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.2) 45%, rgba(15, 23, 42, 0.35) 100%);
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      align-items: center;
-      padding: 18px 14px 86px 14px;
-      pointer-events: none;
-    }
-
-    #home .live-status-pill {
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(10px);
-      color: #e2e8f0;
-      padding: 7px 18px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      margin-bottom: 10px;
-      letter-spacing: 0.3px;
-    }
-
-    #home .live-caption {
-      color: #ffffff;
-      font-size: 15px;
-      text-align: center;
-      max-width: 90%;
-      margin-bottom: 18px;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-    }
-
-    #home .live-controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      pointer-events: auto;
-      position: relative;
-      z-index: 10;
-      
-    }
-
-    .live-orb-btn {
-      width: 66px;
-      height: 66px;
-      border-radius: 50%;
-      border: none;
-      color: #fff;
-      font-size: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-      transition: transform 0.2s ease;
-    }
-
-    .live-orb-btn:active {
-      transform: scale(0.9);
-    }
-
-    /* 1. Mic Button (Gemini Live Purple-Cyan Pulse) */
-    .btn-live-mic {
-      width: 78px;
-      height: 78px;
-      font-size: 32px;
-      background: linear-gradient(135deg, #6366f1, #a855f7, #06b6d4);
-      background-size: 200% 200%;
-      animation: liveGradient 3s ease infinite, orbPulse 2s ease-in-out infinite;
-      box-shadow: 0 0 22px rgba(168, 85, 247, 0.75);
-    }
-
-    /* 2. Stop Button (Glowing Red Circle) */
-    .btn-live-stop {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
-      box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
-      animation: stopGlow 2.2s ease-in-out infinite;
-    }
-
-    /* 3. Bottom Navigation Distinct Circular Animated Buttons */
-    .bottom-nav, nav {
+      padding: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
       position: fixed !important;
-      bottom: 0; left: 0; right: 0;
-      z-index: 9999 !important;
-                            
-      background: rgba(15, 23, 42, 0.92) !important;
-      backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-      display: flex !important;
-      justify-content: space-around !important;
-      align-items: center !important;
-      padding: 8px 6px !important;
+      inset: 0 !important;
+      background: #0f172a;
+      color: #f8fafc;
     }
 
-    .nav-circle-btn {
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.2);
-      color: #fff;
-      font-size: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      animation: navFloat 3s ease-in-out infinite;
-    }
-
-    .nav-home    { background: linear-gradient(135deg, #7c3aed, #ec4899); box-shadow: 0 0 12px rgba(124,58,237,0.6); }
-    .nav-chat    { background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 0 12px rgba(16,185,129,0.6); animation-delay: 0.4s; }
-    .nav-routine { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 0 12px rgba(245,158,11,0.6); animation-delay: 0.8s; }
-    .nav-set     { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 0 12px rgba(59,130,246,0.6); animation-delay: 1.2s; }
-
-    /* Animations */
-    @keyframes liveGradient {
-      0%   { background-position: 0% 50%; }
-      50%  { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-    @keyframes orbPulse {
-      0%, 100% { transform: scale(1);   box-shadow: 0 0 18px rgba(168,85,247,0.65); }
-      50%      { transform: scale(1.08); box-shadow: 0 0 32px rgba(6,182,212,0.95); }
-    }
-    @keyframes stopGlow {
-      0%, 100% { box-shadow: 0 0 12px rgba(239,68,68,0.5); }
-      50%      { box-shadow: 0 0 24px rgba(239,68,68,0.95); }
-    }
-    @keyframes navFloat {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-3px); }
-    }
-    /* पूरी तरह स्क्रॉलिंग बंद और फिक्स्ड फुल-स्क्रीन */
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    overflow: hidden !important;
-    position: fixed !important;
-    inset: 0 !important;
-  }
-
-    /* ऊपर कोने में 👑 Queen हेडर हमेशा फिक्स्ड */
     header, .topbar {
       position: fixed !important;
       top: 0 !important;
@@ -291,8 +33,9 @@
       padding: 0 14px !important;
       margin: 0 !important;
     }
+    header h1 { font-size: 20px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
+    .badge { background: #e1bee7; color: #4a148c; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
 
-    /* Home Tab: ऊपर से नीचे, दाएँ से बाएँ 100% फुल स्क्रीन */
     #home.tab {
       position: fixed !important;
       top: 0 !important;
@@ -305,10 +48,9 @@
       padding: 0 !important;
       overflow: hidden !important;
       z-index: 1 !important;
-      background: #000 !important;
+      background: #0f172a !important;
     }
 
-    /* वीडियो / अवतार: अगल बगल जरा सी भी खाली जगह नहीं, पूरे स्क्रीन जितना लंबाई और चौड़ाई और एक जगह फिक्स्ड */
     #home #vidIdle,
     #home #vidTalk,
     #home #avatarImg,
@@ -326,23 +68,6 @@
       pointer-events: none !important;
     }
 
-    /* बाकी टैब्स (Chat, Routine, Settings) में स्क्रॉलिंग चालू रहे */
-    #chat.tab, #routine.tab, #settings.tab {
-    position: fixed !important;
-    top: 54px !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 70px !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-y !important;
-    z-index: 5 !important;
-    padding: 12px 12px 40px 12px !important;
-    background: #0f172a;
-    color: #f8fafc;
-  }
-
-    /* लाइव बटन ऊपर से फिक्स्ड */
     #home .live-overlay {
       position: fixed !important;
       inset: 0 !important;
@@ -351,17 +76,91 @@
       flex-direction: column !important;
       justify-content: flex-end !important;
       align-items: center !important;
-      padding-bottom: 84px !important;
+      padding: 18px 14px 86px 14px !important;
       pointer-events: none !important;
     }
-
+    #home .live-status-pill {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(10px);
+      color: #e2e8f0;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      margin-bottom: 10px;
+    }
+    #home .live-caption {
+      color: #ffffff;
+      font-size: 15px;
+      text-align: center;
+      max-width: 90%;
+      margin-bottom: 16px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.85);
+    }
     #home .live-controls {
       display: flex !important;
+      align-items: center;
+      justify-content: center;
       gap: 22px !important;
       pointer-events: auto !important;
     }
+    .live-orb-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      color: #fff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .btn-live-mic {
+      width: 78px;
+      height: 78px;
+      font-size: 32px;
+      background: linear-gradient(135deg, #6366f1, #a855f7, #06b6d4);
+      background-size: 200% 200%;
+      animation: liveGradient 3s ease infinite, orbPulse 2s ease-in-out infinite;
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.75);
+    }
+    .btn-live-stop {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+      animation: stopGlow 2.2s ease-in-out infinite;
+    }
 
-    /* नीचे का नेविगेशन बार हमेशा सबसे ऊपर फिक्स्ड */
+    .tab { display: none; flex-direction: column; }
+    .tab.active { display: flex; }
+
+    #chat.tab, #routine.tab {
+      position: fixed !important;
+      top: 54px !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 70px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      touch-action: pan-y !important;
+      z-index: 5 !important;
+      padding: 12px 12px 30px 12px !important;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    .chat-box { flex: 1; background: rgba(255,255,255,0.08); border-radius: 14px; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg { padding: 9px 13px; border-radius: 12px; font-size: 14px; max-width: 85%; line-height: 1.4; white-space: pre-wrap; }
+    .user { background: #7c3aed; color: #fff; align-self: flex-end; }
+    .ai { background: rgba(255,255,255,0.14); color: #fff; align-self: flex-start; }
+    .err { background: #7f1d1d; color: #fecaca; font-size: 12px; align-self: center; }
+    .row { display: flex; gap: 6px; margin-bottom: 10px; }
+    input, select { padding: 10px; border: 1px solid rgba(255,255,255,0.25); border-radius: 10px; font-size: 14px; background: rgba(15,23,42,0.85); color: #fff; width: 100%; }
+    .btn { background: #7c3aed; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .task { background: rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #fff; }
+
     .bottom-nav, nav {
       position: fixed !important;
       bottom: 0 !important;
@@ -369,24 +168,39 @@
       right: 0 !important;
       height: 70px !important;
       z-index: 9999 !important;
-    }
-        /* नीचे की काली पट्टी पूरी तरह ट्रांसपेरेंट, चारों बटन अपनी जगह */
-    .bottom-nav, nav {
       background: transparent !important;
       backdrop-filter: none !important;
       border-top: none !important;
       box-shadow: none !important;
+      display: flex !important;
+      justify-content: space-around !important;
+      align-items: center !important;
+      padding: 8px 6px !important;
     }
+    .nav-circle-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25);
+      color: #fff;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: navFloat 3s ease-in-out infinite;
+    }
+    .nav-home    { background: linear-gradient(135deg, #7c3aed, #ec4899); box-shadow: 0 0 12px rgba(124,58,237,0.6); }
+    .nav-chat    { background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 0 12px rgba(16,185,129,0.6); animation-delay: 0.4s; }
+    .nav-routine { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 0 12px rgba(245,158,11,0.6); animation-delay: 0.8s; }
+    .nav-set     { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 0 12px rgba(59,130,246,0.6); animation-delay: 1.2s; }
 
-    /* जब Settings खुली हो: ऊपर का 👑Queen/Active और नीचे के चारों बटन छुपा दो */
     body.in-settings header,
     body.in-settings .topbar,
     body.in-settings .bottom-nav,
     body.in-settings nav {
       display: none !important;
     }
-
-    /* Settings: सफ़ेद/गहरा बैकग्राउंड पूरी तरह ट्रांसपेरेंट + सिर्फ़ ऊपर-नीचे स्क्रॉल */
     body.in-settings #settings.tab {
       position: fixed !important;
       top: 0 !important;
@@ -405,28 +219,25 @@
       z-index: 99999 !important;
       background: transparent !important;
       color: #ffffff !important;
-      box-sizing: border-box !important;
     }
-
-    /* Settings के अंदर के किसी भी डब्बे का सफ़ेद बैकग्राउंड हटाएँ और चौड़ाई लॉक करें */
-    body.in-settings #settings.tab .card,
-    body.in-settings #settings.tab .section,
-    body.in-settings #settings.tab > div {
+    body.in-settings #settings.tab .card {
       background: rgba(15, 23, 42, 0.35) !important;
       backdrop-filter: blur(6px);
+      padding: 16px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
       max-width: 100% !important;
-      box-sizing: border-box !important;
       overflow-x: hidden !important;
     }
-    
-    /* Settings के Back बटन का डिज़ाइन */
     .settings-back-bar {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255,255,255,0.15);
+      border-bottom: 1px solid rgba(255,255,255,0.2);
     }
     .btn-back-settings {
       background: #7c3aed;
@@ -436,10 +247,15 @@
       padding: 8px 16px;
       font-size: 15px;
       font-weight: bold;
+      cursor: pointer;
     }
 
+    @keyframes liveGradient { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+    @keyframes orbPulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.07);} }
+    @keyframes stopGlow { 0%,100%{box-shadow:0 0 12px rgba(239,68,68,0.5);} 50%{box-shadow:0 0 24px rgba(239,68,68,0.95);} }
+    @keyframes navFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);} }
   </style>
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script> 
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
 <body>
   <header>
@@ -448,8 +264,7 @@
   </header>
 
   <main>
-      <div id="home" class="tab active">
-      <!-- Full Screen Avatar Background -->
+    <div id="home" class="tab active">
       <video id="vidIdle" class="avatar-full-bg" src="queen_idle.mp4" autoplay loop muted playsinline></video>
       <video id="vidTalk" class="avatar-full-bg" src="queen_talk.mp4" autoplay loop muted playsinline style="display:none;"></video>
       <img id="avatarImg" class="avatar-full-bg" src="queen_simran.png" style="display:none;" alt="Avatar" />
@@ -459,28 +274,23 @@
         camera-controls
         auto-rotate
         shadow-intensity="1"
+        exposure="1.2"
         style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0f172a; z-index:1;">
       </model-viewer>
-          
-      <!-- Live Overlay & Animated Circular Buttons -->
-      <div class="live-overlay">
-        <div id="orbStatus" class="live-status-pill">✨ Queen is listening...</div>
-        <div id="lastHeard" class="live-caption"></div>
 
+      <div class="live-overlay">
+        <div id="orbStatus" class="live-status-pill">🎙️ बोलने के लिए माइक दबाएँ</div>
+        <div id="lastHeard" class="live-caption"></div>
         <div class="live-controls">
-          <button type="button" class="live-orb-btn btn-live-mic" onclick="startListenLoop()" title="live talk">
-            🎙️
-          </button>
-          <button type="button" class="live-orb-btn btn-live-stop" onclick="stopAllVoice()" title="stop">
-            🛑 
-          </button>
+          <button type="button" class="live-orb-btn btn-live-mic" onclick="startListenLoop()" title="live talk">🎙️</button>
+          <button type="button" class="live-orb-btn btn-live-stop" onclick="stopAllVoice()" title="stop">🛑</button>
         </div>
       </div>
     </div>
 
     <div id="chat" class="tab">
       <div class="chat-box" id="chatBox">
-        <div class="msg ai">नमस्ते! आपका आज का क्या प्लान है ।</div>
+        <div class="msg ai">नमस्ते! आपका आज का क्या प्लान है।</div>
       </div>
       <div class="row">
         <input id="q" style="flex:1" placeholder="सवाल लिखें / Write here..." onkeypress="if(event.key==='Enter') askFromChat()" />
@@ -490,19 +300,19 @@
 
     <div id="routine" class="tab">
       <div class="row">
-        <input type="time" id="tt" />
+        <input type="time" id="tt" style="width:120px" />
         <input id="tx" style="flex:1" placeholder="Naya task..." />
         <button class="btn" onclick="addT()">Add</button>
       </div>
       <div id="tlist"></div>
     </div>
 
-        <div id="settings" class="tab">
+    <div id="settings" class="tab">
       <div class="settings-back-bar">
-        <button class="btn-back-settings" onclick="closeSettingsBack()">← Back</button>
+        <button type="button" class="btn-back-settings" onclick="closeSettingsBack()">← Back</button>
         <span style="font-size:18px;font-weight:bold;">⚙️ Settings</span>
-       </div>
-          
+      </div>
+
       <div class="card">
         <label><b>Gemini API Key</b></label>
         <input type="password" id="akey" placeholder="AIzaSy..." />
@@ -513,6 +323,7 @@
           <option value="hi-IN">हिंदी (Hindi)</option>
           <option value="en-IN">English (India)</option>
           <option value="en-US">English (US)</option>
+          <option value="bho-IN">भोजपुरी (Bhojpuri)</option>
           <option value="bn-IN">বাংলা (Bengali)</option>
           <option value="ta-IN">தமிழ் (Tamil)</option>
           <option value="te-IN">తెలుగు (Telugu)</option>
@@ -520,13 +331,14 @@
           <option value="gu-IN">ગુજરાતી (Gujarati)</option>
           <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
           <option value="ur-PK">اردو (Urdu)</option>
-          <option value="bho-IN">भोजपुरी (Bhojpuri)</option>
-          
         </select>
 
-        <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>       
-        <label><input type="checkbox" id="wakeon" /> "Hey Queen" Hands-Free Mode (ऐप खुला रहने पर)</label>
-        <label><b>🎙️ Queen की आवाज़ चुनें (5 Indian Female Voices)</b></label>
+        <label style="display:flex;align-items:center;gap:10px;">
+          <input type="checkbox" id="von" checked style="width:20px;height:20px;" />
+          <span><b>Voice ON (आवाज़ चालू रखें)</b></span>
+        </label>
+
+        <label><b>🎙️ Queen की आवाज़ चुनें</b></label>
         <select id="voicePreset">
           <option value="priya">1. Priya — मीठी और क्यूट (Sweet & Soft)</option>
           <option value="ananya">2. Ananya — शांत और नेचुरल (Calm & Natural)</option>
@@ -534,101 +346,39 @@
           <option value="kavya">4. Kavya — दोस्ताना और एनर्जेटिक (Energetic)</option>
           <option value="diya">5. Diya — धीमी और गहरी आवाज़ (Deep & Warm)</option>
         </select>
-        <button type="button" class="btn" style="background:#334155;margin-top:6px;" onclick="testVoice()">🔊 इस आवाज़ को सुनें (Test Voice)</button>
+        <button type="button" class="btn" style="background:#334155;" onclick="testVoice()">🔊 इस आवाज़ को सुनें (Test Voice)</button>
 
-        <label style="margin-top:12px;display:block;"><b>👑 कैरेक्टर अवतार चुनें (Avatar)</b></label>
+        <label><b>👑 कैरेक्टर अवतार चुनें (Avatar)</b></label>
         <select id="avatarSel">
           <option value="queen">Queen (मुख्य वीडियो अवतार)</option>
-          <option value="simran">Simran (पारंपरिक लुक)</option>
-          <option value="zara">Zara (मॉडर्न टेक लुक)</option>
-          <option value="rani">Rani (रॉयल लुक)</option>
+          <option value="simran">Simran (3D मॉडल)</option>
+          <option value="zara">Zara (3D मॉडल)</option>
+          <option value="rani">Rani (3D मॉडल)</option>
         </select>
-          <label style="display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:#ffffff;">
-  <input type="checkbox" id="cmdModeOn" style="width:20px;height:20px;margin-top:2px;" />
-  <span><b>🤖 Hands-Free Command Mode:</b> बोलकर ऐप और फ़ोन सेटिंग (टॉर्च, WiFi, ब्लूटूथ) चलाने के लिए</span>
-</label>
 
-<label style="display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:#ffffff;">
-  <input type="checkbox" id="assistantModeOn" style="width:20px;height:20px;margin-top:2px;" />
-  <span><b>✨ Personal AI Assistant Mode:</b> पूरा, तेज़ और इमोशन के साथ जवाब पाने के लिए</span>
-</label>
+        <label style="display:flex;align-items:flex-start;gap:10px;">
+          <input type="checkbox" id="cmdModeOn" style="width:20px;height:20px;margin-top:2px;" />
+          <span><b>🤖 Command Mode:</b> बोलकर ऐप, टॉर्च, वॉल्यूम, बैटरी और सेटिंग खोलने के लिए</span>
+        </label>
 
-        <button class="btn" onclick="saveS()">Save Settings</button>
+        <label style="display:flex;align-items:flex-start;gap:10px;">
+          <input type="checkbox" id="assistantModeOn" style="width:20px;height:20px;margin-top:2px;" />
+          <span><b>✨ Personal AI Assistant Mode:</b> पूरा, तेज़ और इमोशन के साथ जवाब पाने के लिए</span>
+        </label>
+
+        <button type="button" class="btn" onclick="saveS()">💾 Save Settings</button>
       </div>
     </div>
-
   </main>
 
-      <div class="bottom-nav">
-      <button type="button" class="nav-circle-btn nav-home" onclick="showTab('home')" title="Home">🏠</button>
-      <button type="button" class="nav-circle-btn nav-chat" onclick="showTab('chat')" title="Chat">💬</button>
-      <button type="button" class="nav-circle-btn nav-routine" onclick="showTab('routine')" title="Routine">📋</button>
-      <button type="button" class="nav-circle-btn nav-set" onclick="showTab('settings')" title="Settings">⚙️</button>
-      </div>
+  <div class="bottom-nav">
+    <button type="button" class="nav-circle-btn nav-home" onclick="showTab('home')" title="Home">🏠</button>
+    <button type="button" class="nav-circle-btn nav-chat" onclick="showTab('chat')" title="Chat">💬</button>
+    <button type="button" class="nav-circle-btn nav-routine" onclick="showTab('routine')" title="Routine">📋</button>
+    <button type="button" class="nav-circle-btn nav-set" onclick="showTab('settings')" title="Settings">⚙️</button>
+  </div>
+
   <script>
-    // Settings खोलने/बंद करने पर ऊपर-नीचे के बार छुपाने और दिखाने के लिए
-    function closeSettingsBack() {
-      document.body.classList.remove('in-settings');
-      var st = document.getElementById('settings');
-      if (st) st.classList.remove('active');
-      // नीचे वाले पहले (Home) गोल बटन पर अपने आप क्लिक करा दो
-      var homeNavBtn = document.querySelector('.bottom-nav button, nav button');
-      if (homeNavBtn) {
-        homeNavBtn.click();
-      } else {
-        var homeTab = document.getElementById('home');
-        if (homeTab) homeTab.classList.add('active');
-      }
-    }
-
-    // जब भी कोई Settings टैब पर क्लिक करे, body में in-settings क्लास लग जाए
-    setInterval(function() {
-      var st = document.getElementById('settings');
-      if (st && st.classList.contains('active')) {
-        document.body.classList.add('in-settings');
-      } else {
-        document.body.classList.remove('in-settings');
-      }
-    }, 150);
-
-    // "Wake up Queen" बोलने पर माइक ऑन और "Stop" बोलने पर ऑफ़
-    var wakeListening = false;
-    function startWakeWordWatcher() {
-      if (wakeListening) return;
-      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return;
-      try {
-        var rec = new SR();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = 'en-IN';
-        rec.onresult = function(e) {
-          var txt = '';
-          for (var i = e.resultIndex; i < e.results.length; i++) {
-            txt += e.results[i][0].transcript.toLowerCase();
-          }
-          if (txt.indexOf('wake up queen') !== -1 || txt.indexOf('hey queen') !== -1) {
-            var micBtn = document.querySelector('.btn-live-mic') || document.getElementById('micBtn');
-            if (micBtn) micBtn.click();
-          }
-          if (txt.indexOf('stop') !== -1 || txt.indexOf('रुको') !== -1 || txt.indexOf('बंद करो') !== -1) {
-            var stopBtn = document.querySelector('.btn-live-stop') || document.getElementById('stopBtn');
-            if (stopBtn) stopBtn.click();
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
-          }
-        };
-        rec.onend = function() {
-          wakeListening = false;
-          setTimeout(startWakeWordWatcher, 800);
-        };
-        rec.start();
-        wakeListening = true;
-      } catch (err) {}
-    }
-    window.addEventListener('load', function() {
-      setTimeout(startWakeWordWatcher, 1200);
-    });
-    
     window.onerror = function(msg, url, line) {
       alert('Error Line ' + line + ': ' + msg);
     };
@@ -645,39 +395,36 @@
       if (s) tasks = JSON.parse(s);
     } catch (e) {}
 
-    // Tab Navigation (Supports both go() and showTab())
     function go(id) {
       document.querySelectorAll('.tab').forEach(function(t) {
         t.classList.remove('active');
         t.style.display = 'none';
       });
-      document.querySelectorAll('nav button, .bottom-nav button').forEach(function(b) {
-        b.classList.remove('active');
-      });
       var target = document.getElementById(id);
       if (target) {
         target.classList.add('active');
-        target.style.display = 'block';
+        target.style.display = 'flex';
       }
-      var btn = document.getElementById('b-' + id);
-      if (btn) btn.classList.add('active');
+      if (id === 'settings') document.body.classList.add('in-settings');
+      else document.body.classList.remove('in-settings');
       draw();
     }
     function showTab(id) { go(id); }
+
+    function closeSettingsBack() {
+      document.body.classList.remove('in-settings');
+      go('home');
+    }
 
     function draw() {
       try { localStorage.setItem('queen_tasks', JSON.stringify(tasks)); } catch (e) {}
       var box = document.getElementById('tlist');
       if (box) {
         box.innerHTML = '';
-        var next = null;
         for (var i = 0; i < tasks.length; i++) {
           var t = tasks[i];
-          if (!t.done && !next) next = t;
-          box.innerHTML += '<div class="task"><span onclick="tog(' + i + ')">' + (t.done ? '✅ ' : '⬜ ') + (t.time ? t.time + ' ' : '') + t.text + '</span><button onclick="del(' + i + ')" style="border:none;background:none;color:red">✕</button></div>';
+          box.innerHTML += '<div class="task"><span onclick="tog(' + i + ')">' + (t.done ? '✅ ' : '⬜ ') + (t.time ? t.time + ' ' : '') + t.text + '</span><button onclick="del(' + i + ')" style="border:none;background:none;color:#f87171;font-size:16px;">✕</button></div>';
         }
-        var nb = document.getElementById('nextBox');
-        if (nb) nb.innerText = next ? 'Next: ' + next.text + (next.time ? ' (' + next.time + ')' : '') : 'Sabhi task poore!';
       }
     }
 
@@ -691,11 +438,8 @@
     function tog(i) { tasks[i].done = !tasks[i].done; draw(); }
     function del(i) { tasks.splice(i, 1); draw(); }
 
-    function getPrefLang() {
-      return localStorage.getItem('queen_lang') || 'auto';
-    }
+    function getPrefLang() { return localStorage.getItem('queen_lang') || 'auto'; }
 
-    // 5 Indian Female Voice Presets
     var VOICE_PRESETS = {
       priya:  { rate: 1.05, pitch: 1.25, label: 'प्रिया' },
       ananya: { rate: 0.96, pitch: 1.05, label: 'अनन्या' },
@@ -723,7 +467,6 @@
       var vidTalk = document.getElementById('vidTalk');
       var model3D = document.getElementById('avatar3D');
 
-      // Pehle sabko chhupa do
       if (imgEl) imgEl.style.display = 'none';
       if (vidIdle) vidIdle.style.display = 'none';
       if (vidTalk) vidTalk.style.display = 'none';
@@ -731,59 +474,43 @@
 
       if (id === 'queen') {
         if (vidIdle) vidIdle.style.display = 'block';
-      } else if (id === 'simran') {
+      } else if (id === 'simran' || id === 'zara' || id === 'rani') {
         if (model3D) {
-          model3D.src = './simran_3d.glb';
+          model3D.setAttribute('src', './' + id + '_3d.glb');
           model3D.style.display = 'block';
-        }
-      } else if (id === 'zara') {
-        if (model3D) {
-          model3D.src = './zara_3d.glb';
-          model3D.style.display = 'block';
-        }
-      } else if (id === 'rani') {
-        if (model3D) {
-          model3D.src = './rani_3d.glb';
-          model3D.style.display = 'block';
-        }
-      } else {
-        if (imgEl) {
-          imgEl.src = 'queen_' + id + '.png';
-          imgEl.style.display = 'block';
         }
       }
     }
 
+    function play3DTalk() {
+      var m = document.getElementById('avatar3D');
+      if (m && m.style.display !== 'none' && typeof m.play === 'function') {
+        try { m.play(); } catch (e) {}
+      }
+    }
+    function stop3DTalk() {
+      var m = document.getElementById('avatar3D');
+      if (m && typeof m.pause === 'function') {
+        try { m.pause(); } catch (e) {}
+      }
+    }
+
     function saveS() {
-      if (document.getElementById('akey')) {
-        localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
-      }
-      if (document.getElementById('von')) {
-        localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
-      }
-      if (document.getElementById('wakeon')) {
-        localStorage.setItem('queen_wake', document.getElementById('wakeon').checked ? '1' : '0');
-      }
+      if (document.getElementById('akey')) localStorage.setItem('queen_gemini_key', document.getElementById('akey').value.trim());
+      if (document.getElementById('von')) localStorage.setItem('queen_voice', document.getElementById('von').checked ? '1' : '0');
       if (document.getElementById('langSel')) {
         var sel = document.getElementById('langSel').value;
         localStorage.setItem('queen_lang', sel);
         if (sel !== 'auto') lastLang = sel;
       }
-      if (document.getElementById('voicePreset')) {
-        localStorage.setItem('queen_voice_preset', document.getElementById('voicePreset').value);
-      }
+      if (document.getElementById('voicePreset')) localStorage.setItem('queen_voice_preset', document.getElementById('voicePreset').value);
       if (document.getElementById('avatarSel')) {
         var newAv = document.getElementById('avatarSel').value;
         localStorage.setItem('queen_avatar', newAv);
         applyAvatar(newAv);
       }
-      if (document.getElementById('cmdModeOn')) {
-        localStorage.setItem('queen_cmd_mode', document.getElementById('cmdModeOn').checked ? '1' : '0');
-      }
-      if (document.getElementById('assistantModeOn')) {
-        localStorage.setItem('queen_assistant_mode', document.getElementById('assistantModeOn').checked ? '1' : '0');
-      }
-      
+      if (document.getElementById('cmdModeOn')) localStorage.setItem('queen_cmd_mode', document.getElementById('cmdModeOn').checked ? '1' : '0');
+      if (document.getElementById('assistantModeOn')) localStorage.setItem('queen_assistant_mode', document.getElementById('assistantModeOn').checked ? '1' : '0');
       alert('Settings Save ho gayi!');
     }
 
@@ -801,7 +528,7 @@
     }
 
     function setOrbState(state, customText) {
-      var pill = document.getElementById('orbStatus') || document.getElementById('statePill');
+      var pill = document.getElementById('orbStatus');
       var vI = document.getElementById('vidIdle');
       var vT = document.getElementById('vidTalk');
       var av = localStorage.getItem('queen_avatar') || 'queen';
@@ -815,22 +542,19 @@
           vI.style.display = 'block';
           vT.style.display = 'none';
         }
+      } else {
+        if (state === 'speaking') play3DTalk();
+        else stop3DTalk();
       }
 
       if (pill) {
-        if (state === 'listening') {
-          pill.innerText = customText || (lastLang === 'en-IN' ? '✨ Queen is listening...' : '✨ Queen सुन रही है...');
-        } else if (state === 'thinking') {
-          pill.innerText = customText || (lastLang === 'en-IN' ? '⚡ Just a second...' : '⚡ बस एक सेकंड...');
-        } else if (state === 'speaking') {
-          pill.innerText = customText || (lastLang === 'en-IN' ? '🔊 Queen is speaking...' : '🔊 Queen बोल रही है...');
-        } else {
-          pill.innerText = '🎙️ बोलने के लिए माइक दबाएँ';
-        }
+        if (state === 'listening') pill.innerText = customText || '✨ Queen सुन रही है...';
+        else if (state === 'thinking') pill.innerText = customText || '⚡ बस एक सेकंड...';
+        else if (state === 'speaking') pill.innerText = customText || '🔊 Queen बोल रही है...';
+        else pill.innerText = '🎙️ बोलने के लिए माइक दबाएँ';
       }
     }
 
-    // Pronunciation Fix: Roman Hindi "main" ko hamesha "मैं" padhne ke liye
     function fixHindiPronunciation(text) {
       return text
         .replace(/\*/g, '')
@@ -855,7 +579,6 @@
       }
       var cleanTxt = fixHindiPronunciation(txt);
       var lang = detectLang(cleanTxt);
-      // Bhojpuri ke liye TTS engine hi-IN use karega taaki saaf bola jaye
       var ttsLang = (lang === 'bho-IN') ? 'hi-IN' : lang;
       var voice = getActiveVoice();
       lastLang = lang;
@@ -891,52 +614,25 @@
         if (onDone) onDone();
       }
     }
-
-    function toggleContinuousChat() {
-      if (isConversing) {
-        stopContinuousChat();
-        return;
-      }
+    
+    function startListenLoop() {
       var key = localStorage.getItem('queen_gemini_key') || '';
       if (!key) { alert('Pehle Settings mein API Key dalein'); go('settings'); return; }
       isConversing = true;
       startListeningRound();
     }
 
-    function startListenLoop() {
-      if (!isConversing) {
-        toggleContinuousChat();
-      } else {
-        startListeningRound();
-      }
-    }
-
-    function stopContinuousChat() {
+    function stopAllVoice() {
       isConversing = false;
       setOrbState('idle');
+      stop3DTalk();
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
         try { window.Capacitor.Plugins.SpeechRecognition.stop(); } catch (e) {}
       }
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
         try { window.Capacitor.Plugins.TextToSpeech.stop(); } catch (e) {}
       }
-    }
-    function stopAllVoice() { stopContinuousChat(); }
-
-    function checkWakeWord(spokenText) {
-      var wakeEnabled = localStorage.getItem('queen_wake') === '1';
-      if (!wakeEnabled) return false;
-      var lower = spokenText.toLowerCase();
-      if (lower.includes('hey queen') || lower.includes('हे क्वीन') || lower.includes('हाय क्वीन') || lower.includes('सुनो क्वीन')) {
-        var cleaned = spokenText.replace(/hey queen|हे क्वीन|हाय क्वीन|सुनो क्वीन/gi, '').trim();
-        if (!cleaned) {
-          say('जी अल्ताफ़, बोलिए मैं सुन रही हूँ।', function() { startListeningRound(); });
-          return true;
-        }
-        askAI(cleaned, true);
-        return true;
-      }
-      return false;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
     }
 
     function startListeningRound() {
@@ -946,32 +642,30 @@
         SR.requestPermissions().then(function() {
           if (!isConversing) return;
           setOrbState('listening');
-          return SR.start({
-            language: lastLang,
-            maxResults: 1,
-            partialResults: false,
-            popup: false
-          });
+          return SR.start({ language: lastLang, maxResults: 1, partialResults: false, popup: false });
         }).then(function(res) {
           if (!isConversing) return;
           if (res && res.matches && res.matches[0]) {
             var q = res.matches[0];
-            var cap = document.getElementById('lastHeard') || document.getElementById('status');
+            var cap = document.getElementById('lastHeard');
             if (cap) cap.innerText = 'आप: "' + q + '"';
             msg(q, 'user');
-            if (!checkWakeWord(q)) askAI(q, true);
+            var ql = q.toLowerCase().trim();
+            if (ql === 'stop' || ql.includes('stop') || ql.includes('रुको') || ql.includes('बंद करो')) {
+              stopAllVoice();
+              return;
+            }
+            askAI(q, true);
           } else {
             setTimeout(function() { if (isConversing) startListeningRound(); }, 500);
           }
         }).catch(function() {
-          if (isConversing) {
-            setTimeout(function() { if (isConversing) startListeningRound(); }, 800);
-          }
+          if (isConversing) setTimeout(function() { if (isConversing) startListeningRound(); }, 800);
         });
       } else {
         isConversing = false;
         setOrbState('idle');
-        alert('Continuous Native Mic sirf naye APK mein kaam karega.');
+        alert('Native Mic sirf APK mein kaam karega.');
       }
     }
 
@@ -988,15 +682,12 @@
     function callModel(modelName, q, key, cb) {
       var pref = getPrefLang();
       var langRule = 'User jis bhasha mein sawaal pooche, usi bhasha mein jawab do.';
-      if (pref === 'bho-IN') {
-        langRule = 'User ne Bhojpuri language select ki hai. Hamesha pure aur pyaari Bhojpuri (Devanagari script) mein jawab do.';
-      } else if (pref === 'hi-IN') {
-        langRule = 'Hamesha shuddh Devanagari Hindi script mein jawab do. Kabhi bhi Roman Hinglish jaise "main", "hai", "nahi" mat likho.';
-      }
+      if (pref === 'bho-IN') langRule = 'User ne Bhojpuri language select ki hai. Hamesha pure aur pyaari Bhojpuri (Devanagari script) mein jawab do.';
+      else if (pref === 'hi-IN') langRule = 'Hamesha shuddh Devanagari Hindi script mein jawab do.';
 
       var assistOn = localStorage.getItem('queen_assistant_mode') !== '0';
       var toneRule = assistOn
-        ? 'Ek smart personal AI assistant ki tarah emotion, pyaar aur dostana andaaz mein chhota aur saaf jawab do.'
+        ? 'Ek smart personal AI assistant ki tarah emotion, pyaar aur dostana andaaz mein poora aur saaf jawab do.'
         : 'Chhota aur seedha jawab do.';
 
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
@@ -1016,7 +707,6 @@
       .catch(function(e) { cb(e, null); });
     }
 
-
     function openApp(intentUrl, fallbackUrl) {
       var a = document.createElement('a');
       a.href = intentUrl;
@@ -1029,15 +719,25 @@
       }, 300);
     }
 
+    function checkBatteryAndReply(cb) {
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function(b) {
+          var pct = Math.round(b.level * 100);
+          var chg = b.charging ? ' और फ़ोन चार्ज हो रहा है।' : '।';
+          cb('अभी बैटरी ' + pct + ' प्रतिशत है' + chg);
+        }).catch(function() { cb('बैटरी स्टेटस नहीं मिल पाया।'); });
+      } else {
+        cb('इस डिवाइस में बैटरी परसेंटेज उपलब्ध नहीं है।');
+      }
+    }
+
     function runSmartCommand(rawText) {
       var q = rawText.toLowerCase().trim();
-
       var numMatch = q.match(/\b\d{10,12}\b/);
       if (numMatch && (q.includes('call') || q.includes('कॉल') || q.includes('फोन') || q.includes('फ़ोन'))) {
         openApp('tel:' + numMatch[0]);
         return 'जी, ' + numMatch[0] + ' पर कॉल लगा रही हूँ।';
       }
-
       if (q.includes('youtube') || q.includes('यूट्यूब')) {
         openApp('intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end', 'https://youtube.com');
         return 'YouTube खोल रही हूँ।';
@@ -1066,28 +766,24 @@
         openApp('market://search?q=', 'https://play.google.com/store');
         return 'Play Store खोल रही हूँ।';
       }
-
       if (q.includes('wifi') || q.includes('wi-fi') || q.includes('वाईफाई') || q.includes('वाई-फाई')) {
-      if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-        Capacitor.Plugins.QueenControl.openSettings({ type: 'wifi' });
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.openSettings({ type: 'wifi' });
+        }
+        return 'WiFi सेटिंग खोल रही हूँ।';
       }
-      return 'WiFi सेटिंग खोल रही हूँ।';
-          }
-      
       if (q.includes('bluetooth') || q.includes('ब्लूटूथ')) {
-      if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-        Capacitor.Plugins.QueenControl.openSettings({ type: 'bluetooth' });
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.openSettings({ type: 'bluetooth' });
+        }
+        return 'Bluetooth सेटिंग खोल रही हूँ।';
       }
-      return 'Bluetooth सेटिंग खोल रही हूँ।';
-          }
-      
       if (q.includes('airplane') || q.includes('flight') || q.includes('एरोप्लेन') || q.includes('फ्लाइट')) {
-      if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
-        Capacitor.Plugins.QueenControl.openSettings({ type: 'airplane' });
+        if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
+          Capacitor.Plugins.QueenControl.openSettings({ type: 'airplane' });
+        }
+        return 'एरोप्लेन मोड सेटिंग खोल रही हूँ।';
       }
-      return 'एरोप्लेन मोड सेटिंग खोल रही हूँ।';
-          }
-      
       if (q.includes('torch') || q.includes('flashlight') || q.includes('टॉर्च') || q.includes('फ्लैशलाइट')) {
         var turnOn = !(q.includes('off') || q.includes('बंद') || q.includes('ऑफ'));
         if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.QueenControl) {
@@ -1120,27 +816,9 @@
           return 'फ़ोन को वाइब्रेट मोड पर कर दिया है।';
         }
       }
-      if (q.includes('sound') || q.includes('ring') || q.includes('रिंग') || q.includes('साउंड') || q.includes('वॉल्यूम') || q.includes('volume')) {
-        openApp('intent:#Intent;action=android.settings.SOUND_SETTINGS;end');
-        return 'साउंड और रिंग सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('hotspot') || q.includes('हॉटस्पॉट') || q.includes('data') || q.includes('डेटा') || q.includes('इंटरनेट')) {
-        openApp('intent:#Intent;action=android.settings.DATA_ROAMING_SETTINGS;end');
-        return 'मोबाइल डेटा और नेटवर्क सेटिंग खोल रही हूँ।';
-      }
-      if (q.includes('brightness') || q.includes('display') || q.includes('डिस्प्ले') || q.includes('ब्राइटनेस')) {
-        openApp('intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end');
-        return 'डिस्प्ले सेटिंग खोल रही हूँ।';
-      }
       if (q.includes('setting') || q.includes('सेटिंग')) {
         openApp('intent:#Intent;action=android.settings.SETTINGS;end');
         return 'फ़ोन की सेटिंग खोल रही हूँ।';
-      }
-
-      if (q.includes('google पर') || q.includes('search ') || q.includes('सर्च करो')) {
-        var term = rawText.replace(/google पर|search|सर्च करो/gi, '').trim();
-        openApp('https://www.google.com/search?q=' + encodeURIComponent(term), 'https://www.google.com/search?q=' + encodeURIComponent(term));
-        return 'Google पर ' + term + ' सर्च कर रही हूँ।';
       }
       if (q.includes('time') || q.includes('समय') || q.includes('कितने बजे')) {
         var now = new Date();
@@ -1150,7 +828,6 @@
         var today = new Date();
         return 'आज ' + today.toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' है।';
       }
-
       return null;
     }
 
@@ -1165,12 +842,19 @@
     }
 
     function askAI(q, fromVoice) {
+      var ql = q.toLowerCase();
+      if (ql.includes('battery') || ql.includes('बैटरी') || ql.includes('चार्ज')) {
+        checkBatteryAndReply(function(rep) {
+          msg(rep, 'ai');
+          say(rep, function() { if (fromVoice && isConversing) startListeningRound(); });
+        });
+        return;
+      }
+
       var cmdReply = runSmartCommand(q);
       if (cmdReply) {
         msg(cmdReply, 'ai');
-        say(cmdReply, function() {
-          if (fromVoice && isConversing) startListeningRound();
-        });
+        say(cmdReply, function() { if (fromVoice && isConversing) startListeningRound(); });
         return;
       }
 
@@ -1186,7 +870,7 @@
       loadDiv.innerText = 'बस राजा जी एक सेकंड...';
       if (box) { box.appendChild(loadDiv); box.scrollTop = box.scrollHeight; }
 
-      var MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      var models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
       var idx = 0;
       var lastErr = '';
 
@@ -1207,13 +891,11 @@
             clearLoader();
             var rep = d.candidates[0].content.parts[0].text.replace(/\*/g, '').replace(/#/g, '').trim();
             msg(rep, 'ai');
-            var cap = document.getElementById('lastHeard') || document.getElementById('status');
+            var cap = document.getElementById('lastHeard');
             if (cap) cap.innerText = '"' + rep + '"';
             if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
             say(rep, function() {
-              if (fromVoice && isConversing) {
-                setTimeout(function() { startListeningRound(); }, 300);
-              }
+              if (fromVoice && isConversing) setTimeout(function() { startListeningRound(); }, 300);
             });
           } else {
             lastErr = (d && d.error && d.error.message) ? d.error.message : (err ? err.message : 'Unknown error');
@@ -1225,25 +907,17 @@
       tryNext();
     }
 
-    // Load all saved settings on startup
     try {
-      if (document.getElementById('akey')) {
-        document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
-      }
-      if (document.getElementById('von')) {
-        document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
-      }
-      if (document.getElementById('wakeon')) {
-        document.getElementById('wakeon').checked = localStorage.getItem('queen_wake') === '1';
-      }
+      if (document.getElementById('akey')) document.getElementById('akey').value = localStorage.getItem('queen_gemini_key') || '';
+      if (document.getElementById('von')) document.getElementById('von').checked = localStorage.getItem('queen_voice') !== '0';
+      if (document.getElementById('cmdModeOn')) document.getElementById('cmdModeOn').checked = localStorage.getItem('queen_cmd_mode') === '1';
+      if (document.getElementById('assistantModeOn')) document.getElementById('assistantModeOn').checked = localStorage.getItem('queen_assistant_mode') !== '0';
       if (document.getElementById('langSel')) {
         var savedLang = localStorage.getItem('queen_lang') || 'auto';
         document.getElementById('langSel').value = savedLang;
         if (savedLang !== 'auto') lastLang = savedLang;
       }
-      if (document.getElementById('voicePreset')) {
-        document.getElementById('voicePreset').value = localStorage.getItem('queen_voice_preset') || 'priya';
-      }
+      if (document.getElementById('voicePreset')) document.getElementById('voicePreset').value = localStorage.getItem('queen_voice_preset') || 'priya';
       if (document.getElementById('avatarSel')) {
         var savedAv = localStorage.getItem('queen_avatar') || 'queen';
         document.getElementById('avatarSel').value = savedAv;
