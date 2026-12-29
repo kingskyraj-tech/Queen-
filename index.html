@@ -264,6 +264,112 @@
       0%, 100% { transform: translateY(0px); }
       50%      { transform: translateY(-3px); }
     }
+    /* पूरी तरह स्क्रॉलिंग बंद और फिक्स्ड फुल-स्क्रीन */
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
+      position: fixed !important;
+      inset: 0 !important;
+      touch-action: none;
+    }
+
+    /* ऊपर कोने में 👑 Queen हेडर हमेशा फिक्स्ड */
+    header, .topbar {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: 54px !important;
+      z-index: 9998 !important;
+      background: rgba(15, 23, 42, 0.55) !important;
+      backdrop-filter: blur(8px);
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 0 14px !important;
+      margin: 0 !important;
+    }
+
+    /* Home Tab: ऊपर से नीचे, दाएँ से बाएँ 100% फुल स्क्रीन */
+    #home.tab {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      z-index: 1 !important;
+      background: #000 !important;
+    }
+
+    /* वीडियो / अवतार: अगल बगल जरा सी भी खाली जगह नहीं, पूरे स्क्रीन जितना लंबाई और चौड़ाई और एक जगह फिक्स्ड */
+    #home #vidIdle,
+    #home #vidTalk,
+    #home #avatarImg,
+    #home .avatar-full-bg {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      object-fit: cover !important;
+      object-position: center top !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      z-index: 1 !important;
+      pointer-events: none !important;
+    }
+
+    /* बाकी टैब्स (Chat, Routine, Settings) में स्क्रॉलिंग चालू रहे */
+    #chat.tab, #routine.tab, #settings.tab {
+      position: fixed !important;
+      top: 54px !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 70px !important;
+      overflow-y: auto !important;
+      touch-action: pan-y !important;
+      z-index: 5 !important;
+      padding: 12px !important;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* लाइव बटन ऊपर से फिक्स्ड */
+    #home .live-overlay {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 10 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-end !important;
+      align-items: center !important;
+      padding-bottom: 84px !important;
+      pointer-events: none !important;
+    }
+
+    #home .live-controls {
+      display: flex !important;
+      gap: 22px !important;
+      pointer-events: auto !important;
+    }
+
+    /* नीचे का नेविगेशन बार हमेशा सबसे ऊपर फिक्स्ड */
+    .bottom-nav, nav {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: 70px !important;
+      z-index: 9999 !important;
+    }
   </style>
 </head>
 <body>
@@ -332,6 +438,8 @@
           <option value="gu-IN">ગુજરાતી (Gujarati)</option>
           <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
           <option value="ur-PK">اردو (Urdu)</option>
+          <option value="bho-IN">भोजपुरी (Bhojpuri)</option>
+          
         </select>
 
         <label><input type="checkbox" id="von" checked /> Voice ON (आवाज़)</label>       
@@ -353,6 +461,15 @@
           <option value="zara">Zara (मॉडर्न टेक लुक)</option>
           <option value="rani">Rani (रॉयल लुक)</option>
         </select>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+          <input type="checkbox" id="cmdModeOn" />
+          <span><b>🤖 Hands-Free Command Mode</b> (सारे ऐप और सेटिंग आवाज़ से कंट्रोल करें)</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+          <input type="checkbox" id="assistantModeOn" />
+          <span><b>✨ Personal AI Assistant Mode</b> (Gemini की तरह पूरी मदद और स्मार्ट जवाब)</span>
+        </label>
 
         <button class="btn" onclick="saveS()">Save Settings</button>
       </div>
@@ -497,6 +614,13 @@
         localStorage.setItem('queen_avatar', newAv);
         applyAvatar(newAv);
       }
+      if (document.getElementById('cmdModeOn')) {
+        localStorage.setItem('queen_cmd_mode', document.getElementById('cmdModeOn').checked ? '1' : '0');
+      }
+      if (document.getElementById('assistantModeOn')) {
+        localStorage.setItem('queen_assistant_mode', document.getElementById('assistantModeOn').checked ? '1' : '0');
+      }
+      
       alert('Settings Save ho gayi!');
     }
 
@@ -543,13 +667,33 @@
       }
     }
 
+    // Pronunciation Fix: Roman Hindi "main" ko hamesha "मैं" padhne ke liye
+    function fixHindiPronunciation(text) {
+      return text
+        .replace(/\*/g, '')
+        .replace(/#/g, '')
+        .replace(/\bmain\b/gi, 'मैं')
+        .replace(/\bmein\b/gi, 'में')
+        .replace(/\bhai\b/gi, 'है')
+        .replace(/\bhain\b/gi, 'हैं')
+        .replace(/\bhoon\b/gi, 'हूँ')
+        .replace(/\bhu\b/gi, 'हूँ')
+        .replace(/\bnahi\b/gi, 'नहीं')
+        .replace(/\bnahin\b/gi, 'नहीं')
+        .replace(/\bkya\b/gi, 'क्या')
+        .replace(/\bkaro\b/gi, 'करो')
+        .replace(/\bkarna\b/gi, 'करना');
+    }
+
     function say(txt, onDone) {
       if (localStorage.getItem('queen_voice') === '0') {
         if (onDone) onDone();
         return;
       }
-      var cleanTxt = txt.replace(/\*/g, '').replace(/#/g, '');
+      var cleanTxt = fixHindiPronunciation(txt);
       var lang = detectLang(cleanTxt);
+      // Bhojpuri ke liye TTS engine hi-IN use karega taaki saaf bola jaye
+      var ttsLang = (lang === 'bho-IN') ? 'hi-IN' : lang;
       var voice = getActiveVoice();
       lastLang = lang;
       setOrbState('speaking');
@@ -557,7 +701,7 @@
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
         window.Capacitor.Plugins.TextToSpeech.speak({
           text: cleanTxt,
-          lang: lang,
+          lang: ttsLang,
           rate: voice.rate,
           pitch: voice.pitch,
           volume: 1.0,
@@ -572,7 +716,7 @@
       } else if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(cleanTxt);
-        u.lang = lang;
+        u.lang = ttsLang;
         u.rate = voice.rate;
         u.pitch = voice.pitch;
         u.volume = 1;
@@ -679,18 +823,36 @@
     }
 
     function callModel(modelName, q, key, cb) {
+      var pref = getPrefLang();
+      var langRule = 'User jis bhasha mein sawaal pooche, usi bhasha mein jawab do.';
+      if (pref === 'bho-IN') {
+        langRule = 'User ne Bhojpuri language select ki hai. Hamesha pure aur pyaari Bhojpuri (Devanagari script) mein jawab do.';
+      } else if (pref === 'hi-IN') {
+        langRule = 'Hamesha shuddh Devanagari Hindi script mein jawab do. Kabhi bhi Roman Hinglish jaise "main", "hai", "nahi" mat likho.';
+      }
+
+      var assistOn = localStorage.getItem('queen_assistant_mode') !== '0';
+      var toneRule = assistOn
+        ? 'Ek smart personal AI assistant ki tarah emotion, pyaar aur dostana andaaz mein chhota aur saaf jawab do.'
+        : 'Chhota aur seedha jawab do.';
+
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Agar koi pooche tumhe kisne banaya hai, toh garv se Mohd Altaf (ya King SkyRaj) ka naam lo, Google ka naam mat lo. Rule: User jis bhasha mein sawaal pooche, usi bhasha mein natural, chhota aur saaf jawab do. Agar user Hindi ya Hinglish mein pooche, toh hamesha shuddh Devanagari Hindi script mein jawab do (Roman Hinglish mein mat likho) taaki voice engine "main" ko sahi padh sake. User ka sawaal: ' + q }] }],
-          generationConfig: { maxOutputTokens: 160, temperature: 0.7 }
+          contents: [{
+            parts: [{
+              text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Rule 1: ' + langRule + ' Rule 2: ' + toneRule + ' User ka sawaal: ' + q
+            }]
+          }],
+          generationConfig: { maxOutputTokens: 160, temperature: 0.8 }
         })
       })
       .then(function(r) { return r.json(); })
       .then(function(d) { cb(null, d); })
       .catch(function(e) { cb(e, null); });
     }
+
 
     function openApp(intentUrl, fallbackUrl) {
       var a = document.createElement('a');
