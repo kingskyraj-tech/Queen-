@@ -52,7 +52,11 @@ jobs:
           sed -i "1s/.*/package $PKG_NAME;/" "$PKG_DIR/QueenControlPlugin.java"
           sed -i 's/super.onCreate(savedInstanceState);/registerPlugin(QueenControlPlugin.class);\n        super.onCreate(savedInstanceState);/' "$PKG_DIR/MainActivity.java"
           npx capacitor-assets generate --android
-
+      - name: Restore Permanent Keystore
+        run: |
+          mkdir -p ~/.android
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > ~/.android/debug.keystore
+      
       - name: Build Debug APK
         run: |
           cd android
