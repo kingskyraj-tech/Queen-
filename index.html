@@ -370,6 +370,61 @@
       height: 70px !important;
       z-index: 9999 !important;
     }
+        /* नीचे की काली पट्टी पूरी तरह ट्रांसपेरेंट, चारों बटन अपनी जगह */
+    .bottom-nav, nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      border-top: none !important;
+      box-shadow: none !important;
+    }
+
+    /* जब Settings खुली हो: ऊपर का 👑Queen/Active और नीचे के चारों बटन छुपा दो */
+    body.in-settings header,
+    body.in-settings .topbar,
+    body.in-settings .bottom-nav,
+    body.in-settings nav {
+      display: none !important;
+    }
+
+    /* Settings को पूरी स्क्रीन पर रखो और ऊपर से नीचे पक्का स्क्रॉल चालू करो */
+    body.in-settings #settings.tab {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      overflow-y: scroll !important;
+      -webkit-overflow-scrolling: touch !important;
+      touch-action: pan-y !important;
+      padding: 16px 14px 100px 14px !important;
+      margin: 0 !important;
+      z-index: 99999 !important;
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Settings के Back बटन का डिज़ाइन */
+    .settings-back-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+    }
+    .btn-back-settings {
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
   </style>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script> 
 </head>
@@ -380,7 +435,7 @@
   </header>
 
   <main>
-        <div id="home" class="tab active">
+      <div id="home" class="tab active">
       <!-- Full Screen Avatar Background -->
       <video id="vidIdle" class="avatar-full-bg" src="queen_idle.mp4" autoplay loop muted playsinline></video>
       <video id="vidTalk" class="avatar-full-bg" src="queen_talk.mp4" autoplay loop muted playsinline style="display:none;"></video>
@@ -430,6 +485,11 @@
     </div>
 
         <div id="settings" class="tab">
+      <div class="settings-back-bar">
+        <button class="btn-back-settings" onclick="closeSettingsBack()">← Back</button>
+        <span style="font-size:18px;font-weight:bold;">⚙️ Settings</span>
+       </div>
+          
       <div class="card">
         <label><b>Gemini API Key</b></label>
         <input type="password" id="akey" placeholder="AIzaSy..." />
@@ -472,12 +532,12 @@
         </select>
           <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
           <input type="checkbox" id="cmdModeOn" />
-          <span><b>🤖 Hands-Free Command Mode</b> (सारे ऐप और सेटिंग आवाज़ से कंट्रोल करें)</span>
+          <span><b>🤖 Hands-Free Command Mode</b> — इसे ऑन करने पर आप बोलकर सारे ऐप और फ़ोन की सेटिंग (टॉर्च, WiFi, ब्लूटूथ आदि) चला सकते हैं</span>
         </label>
 
-        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
           <input type="checkbox" id="assistantModeOn" />
-          <span><b>✨ Personal AI Assistant Mode</b> (Gemini की तरह पूरी मदद और स्मार्ट जवाब)</span>
+          <span><b>✨ Personal AI Assistant Mode</b> — इसे ऑन करने पर Queen बिल्कुल Gemini की तरह प्यार और समझदारी से सवालों के जवाब देगी</span>
         </label>
 
         <button class="btn" onclick="saveS()">Save Settings</button>
@@ -493,6 +553,63 @@
       <button type="button" class="nav-circle-btn nav-set" onclick="showTab('settings')" title="Settings">⚙️</button>
       </div>
   <script>
+    // Settings खोलने/बंद करने पर ऊपर-नीचे के बार छुपाने और दिखाने के लिए
+    function closeSettingsBack() {
+      document.body.classList.remove('in-settings');
+      var tabs = document.querySelectorAll('.tab');
+      for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+      var homeTab = document.getElementById('home');
+      if (homeTab) homeTab.classList.add('active');
+    }
+
+    // जब भी कोई Settings टैब पर क्लिक करे, body में in-settings क्लास लग जाए
+    setInterval(function() {
+      var st = document.getElementById('settings');
+      if (st && st.classList.contains('active')) {
+        document.body.classList.add('in-settings');
+      } else {
+        document.body.classList.remove('in-settings');
+      }
+    }, 150);
+
+    // "Wake up Queen" बोलने पर माइक ऑन और "Stop" बोलने पर ऑफ़
+    var wakeListening = false;
+    function startWakeWordWatcher() {
+      if (wakeListening) return;
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      try {
+        var rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = 'en-IN';
+        rec.onresult = function(e) {
+          var txt = '';
+          for (var i = e.resultIndex; i < e.results.length; i++) {
+            txt += e.results[i][0].transcript.toLowerCase();
+          }
+          if (txt.indexOf('wake up queen') !== -1 || txt.indexOf('hey queen') !== -1) {
+            var micBtn = document.querySelector('.btn-live-mic') || document.getElementById('micBtn');
+            if (micBtn) micBtn.click();
+          }
+          if (txt.indexOf('stop') !== -1 || txt.indexOf('रुको') !== -1 || txt.indexOf('बंद करो') !== -1) {
+            var stopBtn = document.querySelector('.btn-live-stop') || document.getElementById('stopBtn');
+            if (stopBtn) stopBtn.click();
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+          }
+        };
+        rec.onend = function() {
+          wakeListening = false;
+          setTimeout(startWakeWordWatcher, 800);
+        };
+        rec.start();
+        wakeListening = true;
+      } catch (err) {}
+    }
+    window.addEventListener('load', function() {
+      setTimeout(startWakeWordWatcher, 1200);
+    });
+    
     window.onerror = function(msg, url, line) {
       alert('Error Line ' + line + ': ' + msg);
     };
