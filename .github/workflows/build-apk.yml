@@ -31,7 +31,12 @@ jobs:
           cp queen_avatar.png www/
           cp queen_idle.mp4 www/
           cp queen_talk.mp4 www/
-       
+          cp queen_simran.png www/
+          cp queen_zara.png www/
+          cp queen_rani.png www/
+          cp simran_3d.glb www/
+          cp zara_3d.glb www/
+          cp rani_3d.glb www/
           cp icon.png assets/icon.png
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -46,8 +51,8 @@ jobs:
           PKG_NAME=$(grep -oP 'package\s+\K[^;]+' "$PKG_DIR/MainActivity.java")
           sed -i "1s/.*/package $PKG_NAME;/" "$PKG_DIR/QueenControlPlugin.java"
           sed -i 's/super.onCreate(savedInstanceState);/registerPlugin(QueenControlPlugin.class);\n        super.onCreate(savedInstanceState);/' "$PKG_DIR/MainActivity.java"
-
           npx capacitor-assets generate --android
+
       - name: Build Debug APK
         run: |
           cd android
@@ -59,3 +64,4 @@ jobs:
         with:
           name: queen-ai-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
