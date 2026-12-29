@@ -41,9 +41,12 @@ jobs:
           npx cap add android
           npx cap sync android
           mkdir -p android/app/src/main/java/com/queen/ai
-          cp QueenControlPlugin.java android/app/src/main/java/com/queen/ai/
-          sed -i 's/super.onCreate(savedInstanceState);/registerPlugin(QueenControlPlugin.class);\n        super.onCreate(savedInstanceState);/' android/app/src/main/java/com/queen/ai/MainActivity.java
-          sed -i '/<uses-permission android:name="android.permission.INTERNET" \/>/a \    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
+          PKG_DIR=$(find android/app/src/main/java -name "MainActivity.java" -exec dirname {} \;)
+          cp QueenControlPlugin.java "$PKG_DIR/"
+          PKG_NAME=$(grep -oP 'package\s+\K[^;]+' "$PKG_DIR/MainActivity.java")
+          sed -i "1s/.*/package $PKG_NAME;/" "$PKG_DIR/QueenControlPlugin.java"
+          sed -i 's/super.onCreate(savedInstanceState);/registerPlugin(QueenControlPlugin.class);\n        super.onCreate(savedInstanceState);/' "$PKG_DIR/MainActivity.java"
+
           npx capacitor-assets generate --android
       - name: Build Debug APK
         run: |
