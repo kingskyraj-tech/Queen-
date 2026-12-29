@@ -371,6 +371,7 @@
       z-index: 9999 !important;
     }
   </style>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script> 
 </head>
 <body>
   <header>
@@ -384,7 +385,15 @@
       <video id="vidIdle" class="avatar-full-bg" src="queen_idle.mp4" autoplay loop muted playsinline></video>
       <video id="vidTalk" class="avatar-full-bg" src="queen_talk.mp4" autoplay loop muted playsinline style="display:none;"></video>
       <img id="avatarImg" class="avatar-full-bg" src="queen_simran.png" style="display:none;" alt="Avatar" />
-
+      <model-viewer
+        id="avatar3D"
+        src="simran_3d.glb"
+        camera-controls
+        auto-rotate
+        shadow-intensity="1"
+        style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0f172a; z-index:1;">
+      </model-viewer>
+          
       <!-- Live Overlay & Animated Circular Buttons -->
       <div class="live-overlay">
         <div id="orbStatus" class="live-status-pill">✨ Queen is listening...</div>
@@ -576,14 +585,32 @@
       var imgEl = document.getElementById('avatarImg');
       var vidIdle = document.getElementById('vidIdle');
       var vidTalk = document.getElementById('vidTalk');
-      if (!imgEl && !vidIdle) return;
+      var model3D = document.getElementById('avatar3D');
+
+      // Pehle sabko chhupa do
+      if (imgEl) imgEl.style.display = 'none';
+      if (vidIdle) vidIdle.style.display = 'none';
+      if (vidTalk) vidTalk.style.display = 'none';
+      if (model3D) model3D.style.display = 'none';
 
       if (id === 'queen') {
-        if (imgEl) imgEl.style.display = 'none';
         if (vidIdle) vidIdle.style.display = 'block';
+      } else if (id === 'simran') {
+        if (model3D) {
+          model3D.src = 'simran_3d.glb';
+          model3D.style.display = 'block';
+        }
+      } else if (id === 'zara') {
+        if (model3D) {
+          model3D.src = 'zara_3d.glb';
+          model3D.style.display = 'block';
+        }
+      } else if (id === 'rani') {
+        if (model3D) {
+          model3D.src = 'rani_3d.glb';
+          model3D.style.display = 'block';
+        }
       } else {
-        if (vidIdle) vidIdle.style.display = 'none';
-        if (vidTalk) vidTalk.style.display = 'none';
         if (imgEl) {
           imgEl.src = 'queen_' + id + '.png';
           imgEl.style.display = 'block';
@@ -845,7 +872,7 @@
               text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Rule 1: ' + langRule + ' Rule 2: ' + toneRule + ' User ka sawaal: ' + q
             }]
           }],
-          generationConfig: { maxOutputTokens: 160, temperature: 0.8 }
+          generationConfig: { maxOutputTokens: 600, temperature: 0.7 }
         })
       })
       .then(function(r) { return r.json(); })
@@ -1042,7 +1069,7 @@
         callModel(models[idx], q, key, function(err, d) {
           if (!err && d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
             clearLoader();
-            var rep = d.candidates[0].content.parts[0].text;
+            var rep = d.candidates[0].content.parts[0].text.replace(/\*/g, '').replace(/#/g, '').trim();
             msg(rep, 'ai');
             var cap = document.getElementById('lastHeard') || document.getElementById('status');
             if (cap) cap.innerText = '"' + rep + '"';
