@@ -254,10 +254,32 @@
     @keyframes orbPulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.07);} }
     @keyframes stopGlow { 0%,100%{box-shadow:0 0 12px rgba(239,68,68,0.5);} 50%{box-shadow:0 0 24px rgba(239,68,68,0.95);} }
     @keyframes navFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);} }
+
+    #liveCaptionBox {
+      position: fixed;
+      top: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 90%;
+      padding: 10px 18px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      z-index: 9999;
+      display: none;
+      pointer-events: none;
+      line-height: 1.4;
+     }
+
   </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
 <body>
+  <div id="liveCaptionBox"></div>
+  
   <header>
     <h1>👑 Queen</h1>
     <span class="badge">● Active</span>
@@ -379,6 +401,95 @@
   </div>
 
   <script>
+    // पहले वाले वॉइस के साथ नए Romantic और Male वॉइस प्रीसेट
+var voicePresets = {
+  'sweet_indian':   { label: 'Sweet Indian (Female)', lang: 'hi-IN', rate: 0.95, pitch: 1.15 },
+  'calm_hindi':     { label: 'Calm Hindi (Female)',   lang: 'hi-IN', rate: 0.88, pitch: 1.00 },
+  'fast_assistant': { label: 'Smart Fast (Female)',   lang: 'hi-IN', rate: 1.12, pitch: 1.08 },
+  'soft_bhojpuri':  { label: 'Desi / Bhojpuri Tone',  lang: 'hi-IN', rate: 0.90, pitch: 1.10 },
+  'deep_lady':      { label: 'Mature Deep (Female)',  lang: 'hi-IN', rate: 0.90, pitch: 0.85 },
+  'romantic_soft':  { label: 'Romantic Soft (प्यारी/धीमी)', lang: 'hi-IN', rate: 0.80, pitch: 1.18 },
+  'romantic_warm':  { label: 'Romantic Warm (गहरी/मीठी)',  lang: 'hi-IN', rate: 0.84, pitch: 0.96 },
+  'male_classic':   { label: 'Male Classic (पुरुष सामान्य)', lang: 'hi-IN', rate: 0.96, pitch: 0.72 },
+  'male_deep':      { label: 'Male Deep (पुरुष भारी आवाज़)', lang: 'hi-IN', rate: 0.88, pitch: 0.58 }
+};
+
+// इमोजी पूरी तरह हटाने वाला फ़िल्टर
+function removeEmojis(text) {
+  return String(text || '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// 5-शब्द लाइव कैप्शन (6ठा शब्द आते ही पिछले 5 गायब)
+var captionTimer = null;
+function showLiveFiveWordCaption(cleanText, rate) {
+  var box = document.getElementById('liveCaptionBox');
+  if (!box) return;
+  if (captionTimer) clearInterval(captionTimer);
+
+  var words = cleanText.split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    box.style.display = 'none';
+    return;
+  }
+
+  var chunkIndex = 0;
+  var chunkSize = 5;
+  var msPerChunk = Math.max(1200, Math.round(2200 / (rate || 0.95)));
+
+  function renderNext() {
+    var start = chunkIndex * chunkSize;
+    if (start >= words.length) {
+      clearInterval(captionTimer);
+      captionTimer = null;
+      setTimeout(function() { box.style.display = 'none'; }, 700);
+      return;
+    }
+    var chunk = words.slice(start, start + chunkSize).join(' ');
+    box.textContent = chunk;
+    box.style.display = 'block';
+    chunkIndex++;
+  }
+
+  renderNext();
+  captionTimer = setInterval(renderNext, msPerChunk);
+}
+
+// बोलने वाला नया फंक्शन (हिंदी/भारतीय टोन + बिना इमोजी + लाइव कैप्शन)
+function speakClean(rawText) {
+  var clean = removeEmojis(rawText);
+  if (!clean) return;
+
+  var selectedKey = localStorage.getItem('queen_voice') || 'sweet_indian';
+  var v = voicePresets[selectedKey] || voicePresets['sweet_indian'];
+
+  showLiveFiveWordCaption(clean, v.rate);
+
+  if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech) {
+    Capacitor.Plugins.TextToSpeech.stop().catch(function(){}).finally(function() {
+      Capacitor.Plugins.TextToSpeech.speak({
+        text: clean,
+        lang: 'hi-IN',
+        rate: v.rate,
+        pitch: v.pitch,
+        volume: 1.0,
+        category: 'ambient'
+      }).catch(function(err) {
+        console.log('TTS error:', err);
+      });
+    });
+  } else if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    var utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'hi-IN';
+    utter.rate = v.rate;
+    utter.pitch = v.pitch;
+    window.speechSynthesis.speak(utter);
+  }
+}
+
     window.onerror = function(msg, url, line) {
       alert('Error Line ' + line + ': ' + msg);
     };
@@ -577,13 +688,13 @@
         if (onDone) onDone();
         return;
       }
-      var cleanTxt = fixHindiPronunciation(txt);
+      var cleanTxt = removeEmojis(fixHindiPronunciation(txt));
       var lang = detectLang(cleanTxt);
       var ttsLang = (lang === 'bho-IN') ? 'hi-IN' : lang;
       var voice = getActiveVoice();
       lastLang = lang;
       setOrbState('speaking');
-
+      showLiveFiveWordCaption(cleanTxt, voice.rate);
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
         window.Capacitor.Plugins.TextToSpeech.speak({
           text: cleanTxt,
@@ -696,8 +807,9 @@
         body: JSON.stringify({
           contents: [{
             parts: [{
-              text: 'Tumhara naam Queen hai. Tumhe Altaf Raja (King SkyRaj) ne banaya hai. Rule 1: ' + langRule + ' Rule 2: ' + toneRule + ' User ka sawaal: ' + q
+              text: "तुम Queen हो। यूज़र जिस भाषा और टोन में बात करे (हिंदी, भोजपुरी, हिंग्लिश या इंग्लिश), बिल्कुल उसी भाषा और टोन में छोटा, प्यारा और प्राकृतिक जवाब दो। अगर यूज़र के माइक से आए शब्द थोड़े टूटे-फूटे हों या भोजपुरी के हों, तो उसका असली मतलब समझकर भोजपुरी में ही जवाब दो। जवाब में कोई भी इमोजी बिल्कुल मत लिखो। यूज़र का सवाल: " + q
             }]
+            
           }],
           generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
