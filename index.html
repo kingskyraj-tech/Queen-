@@ -1091,8 +1091,7 @@ function speakClean(rawText) {
             clearLoader();
             var rep = d.candidates[0].content.parts[0].text.replace(/\*/g, '').replace(/#/g, '').trim();
             msg(rep, 'ai');
-            var cap = document.getElementById('lastHeard');
-            if (cap) cap.innerText = '"' + rep + '"';
+            
             if (btn) { btn.disabled = false; btn.innerText = 'Send'; }
             say(rep, function() {
               if (fromVoice && isConversing) setTimeout(function() { startListeningRound(); }, 300);
