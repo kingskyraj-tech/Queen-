@@ -257,23 +257,25 @@
 
     #liveCaptionBox {
       position: fixed;
-      top: 12%;
+      bottom: 245px; /* 'बोलने के लिए माइक दबाएँ' पट्टी के ठीक ऊपर, बिना ओवरले हुए */
       left: 50%;
       transform: translateX(-50%);
-      max-width: 90%;
-      padding: 10px 18px;
-      border-radius: 16px;
-      background: rgba(0, 0, 0, 0.55);
+      width: 90%;
+      max-width: 340px;
+      background: transparent; /* काली पट्टी पूरी तरह हटाकर ट्रांसपेरेंट कर दिया */
+      border: none;
+      box-shadow: none;
       color: #ffffff;
-      font-size: 20px;
-      font-weight: 700;
+      font-size: 13px; /* 'बोलने के लिए माइक दबाएँ' से हल्का छोटा और साफ़ पढ़ने लायक */
+      font-weight: 600;
+      line-height: 1.35;
       text-align: center;
-      z-index: 9999;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0, 0, 0, 0.9); /* ताकि बिना काली पट्टी के भी बैकग्राउंड पर साफ़ दिखे */
+      padding: 2px 6px;
+      z-index: 50;
+      pointer-events: none; /* ताकि इसके नीचे का कोई बटन दबने से न रुके */
       display: none;
-      pointer-events: none;
-      line-height: 1.4;
      }
-
   </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
