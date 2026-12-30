@@ -37,6 +37,10 @@ jobs:
           cp simran_3d.glb www/
           cp zara_3d.glb www/
           cp rani_3d.glb www/
+          cp maya_3d.glb www/
+          cp neha_3d.glb www/
+          cp doom_3d.glb www/
+          cp witch_3d.glb www/
           cp icon.png assets/icon.png
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
