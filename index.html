@@ -693,6 +693,33 @@ function speakClean(rawText) {
         .replace(/\bkarna\b/gi, 'करना');
     }
 
+    // फ़ोन में मौजूद असली Male / Female हिंदी वॉइस चुनने वाला फ़ंक्शन
+    function getBestVoiceIndex(isMale) {
+      if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.TextToSpeech) {
+        return null;
+      }
+      return window.Capacitor.Plugins.TextToSpeech.getSupportedVoices().then(function(res) {
+        var list = (res && res.voices) ? res.voices : [];
+        var hiVoices = list.filter(function(v) {
+          return (v.lang || '').toLowerCase().indexOf('hi') === 0;
+        });
+        if (!hiVoices.length) return null;
+
+        for (var i = 0; i < hiVoices.length; i++) {
+          var name = (hiVoices[i].name || '').toLowerCase();
+          var vId = (hiVoices[i].voiceURI || '').toLowerCase();
+          var full = name + ' ' + vId;
+          if (isMale && (full.indexOf('hid') !== -1 || full.indexOf('male') !== -1 || full.indexOf('man') !== -1 || full.indexOf('hia') === -1)) {
+            return list.indexOf(hiVoices[i]);
+          }
+          if (!isMale && (full.indexOf('hia') !== -1 || full.indexOf('female') !== -1 || full.indexOf('woman') !== -1)) {
+            return list.indexOf(hiVoices[i]);
+          }
+        }
+        return list.indexOf(hiVoices[0]);
+      }).catch(function() { return null; });
+    }
+
     function say(txt, onDone) {
       if (localStorage.getItem('queen_voice') === '0') {
         if (onDone) onDone();
@@ -701,18 +728,25 @@ function speakClean(rawText) {
       var cleanTxt = removeEmojis(fixHindiPronunciation(txt));
       var lang = detectLang(cleanTxt);
       var ttsLang = (lang === 'bho-IN') ? 'hi-IN' : lang;
+      var presetId = localStorage.getItem('queen_voice_preset') || 'priya';
+      var isMale = (presetId === 'male_classic' || presetId === 'male_deep');
       var voice = getActiveVoice();
       lastLang = lang;
       setOrbState('speaking');
       showLiveFiveWordCaption(cleanTxt, voice.rate);
+
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
-        window.Capacitor.Plugins.TextToSpeech.speak({
-          text: cleanTxt,
-          lang: ttsLang,
-          rate: voice.rate,
-          pitch: voice.pitch,
-          volume: 1.0,
-          category: 'ambient'
+        getBestVoiceIndex(isMale).then(function(voiceIdx) {
+          var opts = {
+            text: cleanTxt,
+            lang: ttsLang,
+            rate: voice.rate,
+            pitch: voice.pitch,
+            volume: 1.0,
+            category: 'ambient'
+          };
+          if (voiceIdx !== null && voiceIdx >= 0) opts.voice = voiceIdx;
+          return window.Capacitor.Plugins.TextToSpeech.speak(opts);
         }).then(function() {
           setOrbState('idle');
           if (onDone) onDone();
@@ -727,6 +761,14 @@ function speakClean(rawText) {
         u.rate = voice.rate;
         u.pitch = voice.pitch;
         u.volume = 1;
+        var webVoices = window.speechSynthesis.getVoices() || [];
+        var pickWeb = webVoices.find(function(w) {
+          var nm = (w.name || '').toLowerCase();
+          var isHi = (w.lang || '').toLowerCase().indexOf('hi') === 0;
+          if (!isHi) return false;
+          return isMale ? nm.indexOf('male') !== -1 || nm.indexOf('hid') !== -1 : nm.indexOf('female') !== -1 || nm.indexOf('hia') !== -1;
+        });
+        if (pickWeb) u.voice = pickWeb;
         u.onend = function() { setOrbState('idle'); if (onDone) onDone(); };
         u.onerror = function() { setOrbState('idle'); if (onDone) onDone(); };
         window.speechSynthesis.speak(u);
@@ -735,6 +777,7 @@ function speakClean(rawText) {
         if (onDone) onDone();
       }
     }
+
     
     function startListenLoop() {
       var key = localStorage.getItem('queen_gemini_key') || '';
@@ -800,6 +843,13 @@ function speakClean(rawText) {
       b.scrollTop = b.scrollHeight;
     }
 
+    // बातचीत की मेमोरी (पिछले 12 मैसेज तक याद रखने के लिए)
+    var chatHistory = [];
+    try {
+      var savedHist = localStorage.getItem('queen_chat_history');
+      if (savedHist) chatHistory = JSON.parse(savedHist);
+    } catch (e) {}
+
     function callModel(modelName, q, key, cb) {
       var pref = getPrefLang();
       var langRule = 'User jis bhasha mein sawaal pooche, usi bhasha mein jawab do.';
@@ -811,22 +861,51 @@ function speakClean(rawText) {
         ? 'Ek smart personal AI assistant ki tarah emotion, pyaar aur dostana andaaz mein poora aur saaf jawab do.'
         : 'Chhota aur seedha jawab do.';
 
+      var systemText = "तुम एक समझदार और प्यारी AI असिस्टेंट हो। यूज़र जिस भाषा और टोन में बात करे (हिंदी, भोजपुरी, हिंग्लिश या इंग्लिश), बिल्कुल उसी भाषा और टोन में छोटा, प्यारा और प्राकृतिक जवाब दो। अगर यूज़र के माइक से आए शब्द थोड़े टूटे-फूटे हों, हिंदी के हो, इंग्लिश के हो, हिंग्लिश के हो या भोजपुरी के हों, तो उसका असली मतलब समझकर उसको उसी भाषा में हिंदी, इंग्लिश, हिंग्लिश या भोजपुरी में ही जवाब दो। जवाब में कोई भी इमोजी बिल्कुल मत लिखो। अपना नाम 'Queen' सिर्फ़ तभी बताओ जब यूज़र सीधे पूछे कि 'तुम कौन हो' या 'तुम्हारा नाम क्या है', वरना कभी अपना नाम मत लो। तुम्हें बनाने वाले 'Altaf Raja (अल्ताफ़ राजा)' का नाम सिर्फ़ तभी लो जब यूज़र सीधे पूछे कि 'तुम्हें किसने बनाया है', वरना किसी भी सामान्य जवाब में उनका नाम बिल्कुल मत लो। पिछले मैसेज को ध्यान में रखकर लगातार बात करो।\n\n" +
+        "तुम्हारे ऐप की पूरी जानकारी (जब यूज़र ऐप, सेटिंग, फ़ीचर, आवाज़, अवतार या लिमिट के बारे में पूछे तो यही सही जानकारी बताओ):\n" +
+        "1. मुख्य टैब (नीचे के 4 बटन): Home (लाइव वीडियो/3D अवतार और माइक से सीधी बातचीत), Chat (लिखकर सवाल-जवाब), Routine (समय के साथ रोज़ के टास्क जोड़ना, पूरा करना और डिलीट करना), और Settings (सारी सेटिंग बदलना)।\n" +
+        "2. स्मार्ट कमांड (बोलकर किए जाने वाले काम): किसी नंबर पर कॉल लगाना, YouTube, WhatsApp, Instagram, Facebook, कैमरा, Google Maps, Play Store, और फ़ोन की सेटिंग खोलना; WiFi, Bluetooth और Airplane मोड सेटिंग खोलना; टॉर्च ऑन/ऑफ करना; वॉल्यूम बढ़ाना/कम करना; फ़ोन को साइलेंट या वाइब्रेट करना; बैटरी परसेंटेज और चार्जिंग स्टेटस बताना; तथा सही समय और तारीख बताना।\n" +
+        "3. Settings के सभी विकल्प: Gemini API Key डालना, Language चुनना (12 विकल्प: Auto-Detect, Hindi, English India, English US, Bhojpuri, Bengali, Tamil, Telugu, Marathi, Gujarati, Punjabi, Urdu), Voice ON/OFF करना, 9 आवाज़ें चुनना और Test Voice बटन से सुनना, 4 अवतार चुनना, Command Mode ON/OFF करना, Personal AI Assistant Mode ON/OFF करना, और Save Settings बटन से सेव करना।\n" +
+        "4. 9 वॉइस प्रीसेट: Priya (मीठी और क्यूट), Ananya (शांत और नेचुरल), Meera (प्रोफेशनल और साफ़), Kavya (दोस्ताना और एनर्जेटिक), Diya (धीमी और गहरी), Romantic Soft (प्यारी और धीमी रोमांटिक), Romantic Warm (गहरी और मीठी रोमांटिक), Male Classic (सामान्य पुरुष आवाज़), और Male Deep (भारी पुरुष आवाज़)।\n" +
+        "5. 4 कैरेक्टर अवतार: Queen (मुख्य वीडियो अवतार), Simran (3D मॉडल), Zara (3D मॉडल), और Rani (3D मॉडल)।\n" +
+        "6. तुम्हारी सीमाएँ (Limits): लाइव माइक, टॉर्च, वॉल्यूम, और WiFi/Bluetooth जैसे नेटिव कंट्रोल सिर्फ़ Android APK के अंदर काम करते हैं, सामान्य ब्राउज़र में नहीं। बातचीत के लिए Gemini API Key ज़रूरी है। अभी आवाज़ें फ़ोन के इनबिल्ट Text-to-Speech इंजन से चलती हैं, इसलिए कुछ फ़ोनों में Male वॉइस सिर्फ़ भारी पिच जैसी लग सकती है।";
+
+      var contentsArr = [];
+      for (var h = 0; h < chatHistory.length; h++) {
+        contentsArr.push(chatHistory[h]);
+      }
+      contentsArr.push({
+        role: 'user',
+        parts: [{ text: q }]
+      });
+
       fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + key, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: "तुम एक समझदार और प्यारी AI असिस्टेंट हो। यूज़र जिस भाषा और टोन में बात करे (हिंदी, भोजपुरी, हिंग्लिश या इंग्लिश), बिल्कुल उसी भाषा और टोन में छोटा, प्यारा और प्राकृतिक जवाब दो। अगर यूज़र के माइक से आए शब्द थोड़े टूटे-फूटे हों, हिंदी के हो, इंग्लिश के हो, हिंग्लिश के हो या भोजपुरी के हों, तो उसका असली मतलब समझकर उसको उसी भाषा में हिंदी, इंग्लिश, हिंग्लिश या भोजपुरी में ही जवाब दो। जवाब में कोई भी इमोजी बिल्कुल मत लिखो। अपना नाम 'Queen' सिर्फ़ तभी बताओ जब यूज़र सीधे पूछे कि 'तुम कौन हो' या 'तुम्हारा नाम क्या है', वरना कभी अपना नाम मत लो। तुम्हें बनाने वाले 'Altaf Raja (अल्ताफ़ राजा)' का नाम सिर्फ़ तभी लो जब यूज़र सीधे पूछे कि 'तुम्हें किसने बनाया है', वरना किसी भी सामान्य जवाब में उनका नाम बिल्कुल मत लो। यूज़र का सवाल: " + q
-            }]
-          }],    
+          systemInstruction: {
+            parts: [{ text: systemText }]
+          },
+          contents: contentsArr,
           generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
       })
       .then(function(r) { return r.json(); })
-      .then(function(d) { cb(null, d); })
+      .then(function(d) {
+        if (d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0]) {
+          var replyText = d.candidates[0].content.parts[0].text || '';
+          chatHistory.push({ role: 'user', parts: [{ text: q }] });
+          chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+          if (chatHistory.length > 12) {
+            chatHistory = chatHistory.slice(chatHistory.length - 12);
+          }
+          try { localStorage.setItem('queen_chat_history', JSON.stringify(chatHistory)); } catch (e) {}
+        }
+        cb(null, d);
+      })
       .catch(function(e) { cb(e, null); });
     }
+
 
     function openApp(intentUrl, fallbackUrl) {
       var a = document.createElement('a');
