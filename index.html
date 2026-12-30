@@ -367,6 +367,10 @@
           <option value="meera">3. Meera — प्रोफेशनल और साफ़ (Clear & Pro)</option>
           <option value="kavya">4. Kavya — दोस्ताना और एनर्जेटिक (Energetic)</option>
           <option value="diya">5. Diya — धीमी और गहरी आवाज़ (Deep & Warm)</option>
+          <option value="romantic_soft">6. Romantic Soft – प्यारी और धीमी रोमांटिक (Female)</option>
+          <option value="romantic_warm">7. Romantic Warm – गहरी और मीठी रोमांटिक (Female)</option>
+          <option value="male_classic">8. Male Classic – सामान्य पुरुष आवाज़ (Male)</option>
+          <option value="male_deep">9. Male Deep – भारी पुरुष आवाज़ (Male)</option>
         </select>
         <button type="button" class="btn" style="background:#334155;" onclick="testVoice()">🔊 इस आवाज़ को सुनें (Test Voice)</button>
 
@@ -557,6 +561,10 @@ function speakClean(rawText) {
       meera:  { rate: 1.00, pitch: 0.95, label: 'मीरा' },
       kavya:  { rate: 1.12, pitch: 1.15, label: 'काव्या' },
       diya:   { rate: 0.88, pitch: 0.88, label: 'दिया' }
+      romantic_soft: { rate: 0.80, pitch: 1.22, label: 'Romantic Soft' },
+      romantic_warm: { rate: 0.84, pitch: 0.94, label: 'Romantic Warm' },
+      male_classic:  { rate: 0.96, pitch: 0.68, label: 'Male Classic' },
+      male_deep:     { rate: 0.88, pitch: 0.52, label: 'Male Deep' }
     };
 
     function getActiveVoice() {
@@ -807,10 +815,8 @@ function speakClean(rawText) {
         body: JSON.stringify({
           contents: [{
             parts: [{
-              text: "तुम Queen हो। यूज़र जिस भाषा और टोन में बात करे (हिंदी, भोजपुरी, हिंग्लिश या इंग्लिश), बिल्कुल उसी भाषा और टोन में छोटा, प्यारा और प्राकृतिक जवाब दो। अगर यूज़र के माइक से आए शब्द थोड़े टूटे-फूटे हों या भोजपुरी के हों, तो उसका असली मतलब समझकर भोजपुरी में ही जवाब दो। जवाब में कोई भी इमोजी बिल्कुल मत लिखो। यूज़र का सवाल: " + q
+              text: "तुम एक समझदार और प्यारी AI असिस्टेंट हो। यूज़र जिस भाषा और टोन में बात करे (हिंदी, भोजपुरी, हिंग्लिश या इंग्लिश), बिल्कुल उसी भाषा और टोन में छोटा, प्यारा और प्राकृतिक जवाब दो। अगर यूज़र के माइक से आए शब्द थोड़े टूटे-फूटे हों, हिंदी के हो, इंग्लिश के हो, हिंग्लिश के हो या भोजपुरी के हों, तो उसका असली मतलब समझकर उसको उसी भाषा में हिंदी, इंग्लिश, हिंग्लिश या भोजपुरी में ही जवाब दो। जवाब में कोई भी इमोजी बिल्कुल मत लिखो। अपना नाम 'Queen' सिर्फ़ तभी बताओ जब यूज़र सीधे पूछे कि 'तुम कौन हो' या 'तुम्हारा नाम क्या है', वरना कभी अपना नाम मत लो। तुम्हें बनाने वाले 'Altaf Raja (अल्ताफ़ राजा)' का नाम सिर्फ़ तभी लो जब यूज़र सीधे पूछे कि 'तुम्हें किसने बनाया है', वरना किसी भी सामान्य जवाब में उनका नाम बिल्कुल मत लो। यूज़र का सवाल: " + q
             }]
-            
-          }],
           generationConfig: { maxOutputTokens: 800, temperature: 0.7 }
         })
       })
