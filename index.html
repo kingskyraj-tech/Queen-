@@ -382,6 +382,10 @@
           <option value="simran">Simran (3D मॉडल)</option>
           <option value="zara">Zara (3D मॉडल)</option>
           <option value="rani">Rani (3D मॉडल)</option>
+          <option value="maya">Maya (3D मॉडल)</option>
+          <option value="neha">Neha (3D मॉडल)</option>
+          <option value="doom">Doom (3D मॉडल)</option>
+          <option value="witch">Witch (3D मॉडल)</option>
         </select>
 
         <label style="display:flex;align-items:flex-start;gap:10px;">
@@ -595,7 +599,7 @@ function speakClean(rawText) {
 
       if (id === 'queen') {
         if (vidIdle) vidIdle.style.display = 'block';
-      } else if (id === 'simran' || id === 'zara' || id === 'rani') {
+      } else if (id === 'simran' || id === 'zara' || id === 'rani' || id === 'maya' || id === 'neha' || id === 'doom' || id === 'witch') {
         if (model3D) {
           model3D.setAttribute('src', './' + id + '_3d.glb');
           model3D.style.display = 'block';
