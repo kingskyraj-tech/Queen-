@@ -1,5 +1,6 @@
 package com.queen.ai;
 
+import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.content.Intent;
 import android.hardware.camera2.CameraManager;
@@ -61,6 +62,7 @@ public class QueenControlPlugin extends Plugin {
             else if ("airplane".equals(type)) action = Settings.ACTION_AIRPLANE_MODE_SETTINGS;
             else if ("sound".equals(type)) action = Settings.ACTION_SOUND_SETTINGS;
             else if ("display".equals(type)) action = Settings.ACTION_DISPLAY_SETTINGS;
+            else if ("accessibility".equals(type)) action = Settings.ACTION_ACCESSIBILITY_SETTINGS;
 
             Intent intent = new Intent(action);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -69,5 +71,37 @@ public class QueenControlPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Settings error: " + e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void clickText(PluginCall call) {
+        String text = call.getString("text", "");
+        if (QueenAccessibilityService.instance == null) {
+            call.reject("Accessibility service is OFF");
+            return;
+        }
+        boolean ok = QueenAccessibilityService.instance.clickText(text);
+        JSObject ret = new JSObject();
+        ret.put("clicked", ok);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void globalAction(PluginCall call) {
+        String action = call.getString("action", "home");
+        if (QueenAccessibilityService.instance == null) {
+            call.reject("Accessibility service is OFF");
+            return;
+        }
+        if ("home".equals(action)) {
+            QueenAccessibilityService.instance.doGlobal(AccessibilityService.GLOBAL_ACTION_HOME);
+        } else if ("back".equals(action)) {
+            QueenAccessibilityService.instance.doGlobal(AccessibilityService.GLOBAL_ACTION_BACK);
+        } else if ("recents".equals(action)) {
+            QueenAccessibilityService.instance.doGlobal(AccessibilityService.GLOBAL_ACTION_RECENTS);
+        } else if ("notifications".equals(action)) {
+            QueenAccessibilityService.instance.doGlobal(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS);
+        }
+        call.resolve();
     }
 }
