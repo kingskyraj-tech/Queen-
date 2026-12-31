@@ -68,6 +68,81 @@ jobs:
           EOF
 
           npx capacitor-assets generate --android
+      - name: Add Android Permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <application|' "$MANIFEST"
+      - name: Setup Queen Accessibility Service
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          PKG_DIR=$(find android/app/src/main/java -name "MainActivity.java" -exec dirname {} \;)
+          PKG_NAME=$(grep -oP 'package\s+\K[^;]+' "$PKG_DIR/MainActivity.java")
+
+          mkdir -p android/app/src/main/res/xml
+
+          cat <<EOF > android/app/src/main/res/xml/accessibility_service_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeAllMask"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds"
+              android:canPerformGestures="true"
+              android:canRetrieveWindowContent="true"
+              android:notificationTimeout="100"
+              android:description="@string/app_name" />
+          EOF
+
+          cat <<EOF > "$PKG_DIR/QueenAccessibilityService.java"
+          package $PKG_NAME;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.view.accessibility.AccessibilityEvent;
+          import android.view.accessibility.AccessibilityNodeInfo;
+          import java.util.List;
+
+          public class QueenAccessibilityService extends AccessibilityService {
+              public static QueenAccessibilityService instance;
+
+              @Override
+              public void onServiceConnected() {
+                  super.onServiceConnected();
+                  instance = this;
+              }
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {}
+
+              @Override
+              public void onInterrupt() {}
+
+              @Override
+              public void onDestroy() {
+                  super.onDestroy();
+                  instance = null;
+              }
+
+              public boolean clickText(String targetText) {
+                  AccessibilityNodeInfo root = getRootInActiveWindow();
+                  if (root == null) return false;
+                  List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(targetText);
+                  for (AccessibilityNodeInfo node : nodes) {
+                      if (node.isClickable()) {
+                          return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                      } else if (node.getParent() != null && node.getParent().isClickable()) {
+                          return node.getParent().performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                      }
+                  }
+                  return false;
+              }
+
+              public void doGlobal(int action) {
+                  performGlobalAction(action);
+              }
+          }
+          EOF
+
+          sed -i 's|</application>|    <service android:name=".QueenAccessibilityService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" /></service>\n    </application>|' "$MANIFEST"
+
       - name: Restore Permanent Keystore
         run: |
           mkdir -p ~/.android
