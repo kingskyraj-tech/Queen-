@@ -419,6 +419,8 @@
         <button type="button" class="btn" style="background:#334155;" onclick="openNativePerm('accessibility')">♿ Accessibility Settings</button>
         <button type="button" class="btn" style="background:#334155;" onclick="openNativePerm('main')">⚙️ Phone Main Settings</button>
         <button type="button" class="btn" style="background:#991b1b;" onclick="clearQueenChat()">🗑️ Clear Chat History</button>
+        <button type="button" class="btn" style="background:#0284c7;" onclick="openUserProfileModal()">👤 Edit My Profile (मेरी जानकारी)</button>
+      
     </div>
 
         <button type="button" class="btn" onclick="saveS()">💾 Save Settings</button>
@@ -431,6 +433,25 @@
       </div>
     </div>
   </main>
+  <!-- Welcome User Profile Popup -->
+<div id="profileModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.92);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;padding:18px;width:100%;max-width:360px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+    <h3 style="margin:0 0 6px 0;font-size:18px;color:#38bdf8;">✨ Queen में आपका स्वागत है!</h3>
+    <p style="margin:0 0 12px 0;font-size:13px;color:#cbd5e1;">अपनी थोड़ी जानकारी दें ताकि Queen आपको पहचान सके और याद रख सके:</p>
+
+    <input id="pName" type="text" placeholder="आपका पूरा नाम" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;" />
+    <input id="pNick" type="text" placeholder="Queen आपको किस नाम से बुलाए? (जैसे: राजा जी, बॉस)" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;" />
+    <input id="pCity" type="text" placeholder="आपका शहर (जैसे: प्रयागराज)" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;" />
+    <input id="pWork" type="text" placeholder="आपका काम / पसंद (जैसे: YouTuber, स्टूडेंट)" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;" />
+    <input id="pBday" type="text" placeholder="जन्मदिन (जैसे: 10 अगस्त)" style="width:100%;padding:10px;margin-bottom:14px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;" />
+
+    <div style="display:flex;gap:10px;">
+      <button type="button" onclick="skipUserProfile()" style="flex:1;padding:10px;border:none;border-radius:8px;background:#475569;color:#fff;font-weight:bold;">Skip (छोड़ें)</button>
+      <button type="button" onclick="saveUserProfile()" style="flex:1;padding:10px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-weight:bold;">Save & Start</button>
+    </div>
+  </div>
+</div>
+
 
   <div class="bottom-nav">
     <button type="button" class="nav-circle-btn nav-home" onclick="showTab('home')" title="Home">🏠</button>
@@ -1159,6 +1180,15 @@ async function askAI(q, fromVoice) {
   var isAssistantOn = localStorage.getItem('queen_assistant_mode') === 'true';
   var modeRule = isAssistantOn ? ' [स्टाइल: एक प्यारे, तेज़ और इमोशनल पर्सनल AI असिस्टेंट की तरह पूरा और मददगार जवाब दो।]' : ' [स्टाइल: सीधा और छोटा जवाब दो।]';
   nameRule = nameRule + modeRule;
+  var uProfRule = '';
+  try {
+    var up = JSON.parse(localStorage.getItem('queen_user_profile') || 'null');
+    if (up && (up.name || up.nick || up.city || up.work || up.bday)) {
+      uProfRule = ' [यूज़र की जानकारी जिसे तुम्हें हमेशा याद रखना है: नाम=' + (up.name||'') + ', इसे इस नाम से बुलाओ=' + (up.nick||up.name||'') + ', शहर=' + (up.city||'') + ', काम/पसंद=' + (up.work||'') + ', जन्मदिन=' + (up.bday||'') + '। पूछने पर ये जानकारी बताओ।]';
+    }
+  } catch(e) {}
+  nameRule = nameRule + uProfRule;
+
 
 
 
@@ -1369,6 +1399,45 @@ function clearQueenChat() {
     applyUiLang(savedUiLang);
     if (document.getElementById('autoListenOn')) {
         document.getElementById('autoListenOn').checked = localStorage.getItem('queen_auto_listen') === 'true';
+    }
+})();
+function openUserProfileModal() {
+    var m = document.getElementById('profileModal');
+    if (!m) return;
+    try {
+        var up = JSON.parse(localStorage.getItem('queen_user_profile') || '{}');
+        if (document.getElementById('pName')) document.getElementById('pName').value = up.name || '';
+        if (document.getElementById('pNick')) document.getElementById('pNick').value = up.nick || '';
+        if (document.getElementById('pCity')) document.getElementById('pCity').value = up.city || '';
+        if (document.getElementById('pWork')) document.getElementById('pWork').value = up.work || '';
+        if (document.getElementById('pBday')) document.getElementById('pBday').value = up.bday || '';
+    } catch(e) {}
+    m.style.display = 'flex';
+}
+
+function saveUserProfile() {
+    var prof = {
+        name: (document.getElementById('pName')?.value || '').trim(),
+        nick: (document.getElementById('pNick')?.value || '').trim(),
+        city: (document.getElementById('pCity')?.value || '').trim(),
+        work: (document.getElementById('pWork')?.value || '').trim(),
+        bday: (document.getElementById('pBday')?.value || '').trim()
+    };
+    localStorage.setItem('queen_user_profile', JSON.stringify(prof));
+    localStorage.setItem('queen_profile_done', 'true');
+    document.getElementById('profileModal').style.display = 'none';
+    alert('आपकी जानकारी सेव हो गई है! अब Queen इसे याद रखेगी।');
+}
+
+function skipUserProfile() {
+    localStorage.setItem('queen_profile_done', 'true');
+    document.getElementById('profileModal').style.display = 'none';
+}
+
+// पहली बार ऐप खुलने पर ही यह पॉप-अप दिखाना
+(function() {
+    if (localStorage.getItem('queen_profile_done') !== 'true') {
+        setTimeout(openUserProfileModal, 400);
     }
 })();
 
