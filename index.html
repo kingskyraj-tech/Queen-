@@ -276,6 +276,82 @@
       pointer-events: none; /* ताकि इसके नीचे का कोई बटन दबने से न रुके */
       display: none;
      }
+    /* ===== TRANSPARENT / GLASS BACKGROUND & FULL SCREEN SETTINGS ===== */
+body, main, .tab, #home, #chat, #routine, #settings, .chat-box {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#settings.active {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 5000 !important;
+  overflow-y: auto !important;
+  padding: 14px 14px 40px 14px !important;
+  background: rgba(15, 23, 42, 0.72) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-sizing: border-box !important;
+}
+body.settings-open .bottom-nav {
+  display: none !important;
+}
+#profileModal {
+  z-index: 99999 !important;
+}
+/* 2-Second Voice Lock Toast Popup */
+#voiceToast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid #38bdf8;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 100001;
+  display: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  white-space: nowrap;
+}
+/* Custom Voice Picker Modal */
+#voicePickerModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(6px);
+  z-index: 99998;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.vp-item {
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #fff;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vp-item.selected {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+.vp-item.locked {
+  opacity: 0.38;
+  filter: grayscale(0.8);
+}
   </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
@@ -299,7 +375,7 @@
         auto-rotate
         shadow-intensity="1"
         exposure="1.2"
-        style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0f172a; z-index:1;">
+        style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:transparent; z-index:1;">
       </model-viewer>
 
       <div class="live-overlay">
@@ -375,7 +451,8 @@
           <option value="male_deep">9. Male Deep – भारी पुरुष आवाज़ (Male)</option>
         </select>
         <button type="button" class="btn" style="background:#334155;" onclick="testVoice()">🔊 इस आवाज़ को सुनें (Test Voice)</button>
-
+        <button type="button" class="btn" style="background:#0284c7;margin-top:6px;" onclick="openVoicePicker()">🎙️ आवाज़ चुनें (All Voices List)</button>
+        
         <label><b>👑 कैरेक्टर अवतार चुनें (Avatar)</b></label>
         <select id="avatarSel">
           <option value="queen">Queen (मुख्य वीडियो अवतार)</option>
@@ -452,6 +529,17 @@
   </div>
 </div>
 
+<!-- Custom Voice Picker Modal (Male/Female Lock ke sath) -->
+<div id="voicePickerModal">
+  <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;width:100%;max-width:360px;max-height:80vh;overflow-y:auto;color:#fff;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:16px;color:#38bdf8;">🎙️ Select Voice (आवाज़ चुनें)</h3>
+      <button type="button" onclick="closeVoicePicker()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:6px 10px;">✕</button>
+    </div>
+    <div id="voicePickerList"></div>
+  </div>
+</div>
+<div id="voiceToast"></div>
 
   <div class="bottom-nav">
     <button type="button" class="nav-circle-btn nav-home" onclick="showTab('home')" title="Home">🏠</button>
@@ -1476,6 +1564,211 @@ function showUpdatePopup(newVer, msg, apkUrl) {
 
 // ऐप खुलने के 3 सेकंड बाद अपने आप अपडेट चेक करेगा
 setTimeout(checkAppUpdate, 3000);
+// ===== CUSTOM VOICE PICKER (Male/Female Lock + 2s Toast) =====
+var ALL_VOICES_LIST = [
+  { id: 'priya', label: '1. Priya - मीठी और क्यूट (Sweet & Soft)', gender: 'female' },
+  { id: 'ananya', label: '2. Ananya - शांत और नेचुरल (Calm & Natural)', gender: 'female' },
+  { id: 'meera', label: '3. Meera - प्रोफेशनल और साफ़ (Clear & Pro)', gender: 'female' },
+  { id: 'kavya', label: '4. Kavya - दोस्ताना और एनर्जेटिक (Energetic)', gender: 'female' },
+  { id: 'diya', label: '5. Diya - धीमी और गहरी आवाज़ (Deep & Warm)', gender: 'female' },
+  { id: 'romantic_soft', label: '6. Romantic Soft - प्यारी रोमांटिक', gender: 'female' },
+  { id: 'romantic_warm', label: '7. Romantic Warm - गहरी रोमांटिक', gender: 'female' },
+  { id: 'male_classic', label: '8. Male Classic - सामान्य पुरुष आवाज़', gender: 'male' },
+  { id: 'male_deep', label: '9. Male Deep - भारी पुरुष आवाज़', gender: 'male' }
+];
+
+var _vToastTimer = null;
+function showVoiceToast(msg) {
+  var t = document.getElementById('voiceToast');
+  if (!t) return;
+  t.textContent = msg;
+  t.style.display = 'block';
+  if (_vToastTimer) clearTimeout(_vToastTimer);
+  _vToastTimer = setTimeout(function() { t.style.display = 'none'; }, 2000);
+}
+
+function openVoicePicker() {
+  var av = (document.getElementById('avatarSel')?.value || localStorage.getItem('queen_avatar') || 'queen').toLowerCase();
+  var isDoom = (av === 'doom');
+  var curVoice = document.getElementById('voicePreset')?.value || localStorage.getItem('queen_voice_preset') || 'priya';
+  var list = document.getElementById('voicePickerList');
+  if (!list) return;
+  list.innerHTML = '';
+
+  ALL_VOICES_LIST.forEach(function(v) {
+    var locked = isDoom ? (v.gender === 'female') : (v.gender === 'male');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vp-item' + (v.id === curVoice ? ' selected' : '') + (locked ? ' locked' : '');
+    btn.innerHTML = '<span>' + v.label + '</span><span>' + (locked ? '🔒' : (v.id === curVoice ? '✅' : '')) + '</span>';
+    btn.onclick = function() {
+      if (locked) {
+        showVoiceToast(isDoom ? 'Unavailable for man avatar' : 'Unavailable for women avatar');
+        return;
+      }
+      var sel = document.getElementById('voicePreset');
+      if (sel) sel.value = v.id;
+      localStorage.setItem('queen_voice_preset', v.id);
+      if (typeof testVoice === 'function') testVoice();
+      openVoicePicker();
+    };
+    list.appendChild(btn);
+  });
+
+  document.getElementById('voicePickerModal').style.display = 'flex';
+}
+
+function closeVoicePicker() {
+  var m = document.getElementById('voicePickerModal');
+  if (m) m.style.display = 'none';
+}
+
+// Avatar बदलते ही अपने आप सही Voice लॉक और पॉप-अप खोलना
+(function() {
+  var avSel = document.getElementById('avatarSel');
+  if (avSel) {
+    avSel.addEventListener('change', function() {
+      var av = (avSel.value || '').toLowerCase();
+      var vSel = document.getElementById('voicePreset');
+      if (av === 'doom') {
+        if (vSel && vSel.value !== 'male_classic' && vSel.value !== 'male_deep') {
+          vSel.value = 'male_classic';
+          localStorage.setItem('queen_voice_preset', 'male_classic');
+        }
+        openVoicePicker();
+      } else {
+        if (vSel && (vSel.value === 'male_classic' || vSel.value === 'male_deep')) {
+          vSel.value = 'priya';
+          localStorage.setItem('queen_voice_preset', 'priya');
+        }
+      }
+    });
+  }
+
+  // Settings खुलने पर bottom-nav छिपाना
+  var origShowTab = window.showTab;
+  if (typeof origShowTab === 'function') {
+    window.showTab = function(tab) {
+      origShowTab(tab);
+      if (tab === 'settings') document.body.classList.add('settings-open');
+      else document.body.classList.remove('settings-open');
+    };
+  }
+})();
+// ===== A to Z COMPLETE APP LANGUAGE (Hindi / English / Hinglish) =====
+var FULL_UI_LANG = {
+  hi: {
+    homeTitle: "Home", chatTitle: "Chat", routineTitle: "Routine", settingsTitle: "Settings",
+    orbIdle: "🎙️ बोलने के लिए माइक दबाएँ",
+    chatWelcome: "नमस्ते! आपका आज का क्या प्लान है।",
+    chatPh: "सवाल लिखें / Write here...",
+    sendBtn: "Send",
+    taskPh: "नया टास्क लिखें...",
+    addBtn: "जोड़ें",
+    backBtn: "← वापस",
+    setHead: "⚙️ सेटिंग्स",
+    lblUiLang: "🌐 ऐप की भाषा (App Language)",
+    lblAutoListen: "<b>Auto-Listen Mode:</b> जवाब के बाद अपने आप फिर सुनें",
+    lblPerm: "🔐 फोन की परमिशन (शॉर्टकट)",
+    btnDnd: "🔕 Silent / DND परमिशन",
+    btnAcc: "♿ Accessibility सेटिंग्स",
+    btnMain: "⚙️ फोन की मुख्य सेटिंग्स",
+    btnClear: "🗑️ चैट हिस्ट्री साफ़ करें",
+    btnProfile: "👤 Edit My Profile (मेरी जानकारी)",
+    btnSave: "💾 Save Settings"
+  },
+  en: {
+    homeTitle: "Home", chatTitle: "Chat", routineTitle: "Routine", settingsTitle: "Settings",
+    orbIdle: "🎙️ Tap mic to speak",
+    chatWelcome: "Hello! What is your plan for today?",
+    chatPh: "Type your message...",
+    sendBtn: "Send",
+    taskPh: "New task...",
+    addBtn: "Add",
+    backBtn: "← Back",
+    setHead: "⚙️ Settings",
+    lblUiLang: "🌐 App Language",
+    lblAutoListen: "<b>Auto-Listen Mode:</b> Listen again automatically after reply",
+    lblPerm: "🔐 Phone Permissions (Shortcuts)",
+    btnDnd: "🔕 Silent / DND Permission",
+    btnAcc: "♿ Accessibility Settings",
+    btnMain: "⚙️ Phone Main Settings",
+    btnClear: "🗑️ Clear Chat History",
+    btnProfile: "👤 Edit My Profile",
+    btnSave: "💾 Save Settings"
+  },
+  hinglish: {
+    homeTitle: "Home", chatTitle: "Chat", routineTitle: "Routine", settingsTitle: "Settings",
+    orbIdle: "🎙️ Bolne ke liye mic dabayein",
+    chatWelcome: "Namaste! Aapka aaj ka kya plan hai?",
+    chatPh: "Apna sawal likhein...",
+    sendBtn: "Send",
+    taskPh: "Naya task...",
+    addBtn: "Add",
+    backBtn: "← Back",
+    setHead: "⚙️ Settings",
+    lblUiLang: "🌐 App Language (Bhasha)",
+    lblAutoListen: "<b>Auto-Listen Mode:</b> Jawab ke baad apne aap fir sunein",
+    lblPerm: "🔐 Phone Permissions (Shortcut)",
+    btnDnd: "🔕 Silent / DND Permission",
+    btnAcc: "♿ Accessibility Settings",
+    btnMain: "⚙️ Phone Main Settings",
+    btnClear: "🗑️ Clear Chat History",
+    btnProfile: "👤 Edit My Profile",
+    btnSave: "💾 Save Settings"
+  }
+};
+
+function applyUiLang(lang) {
+  localStorage.setItem('queen_ui_lang', lang);
+  var t = FULL_UI_LANG[lang] || FULL_UI_LANG.hi;
+
+  var el;
+  el = document.getElementById('orbStatus'); if (el && !window.isConversing) el.innerText = t.orbIdle;
+  el = document.getElementById('q'); if (el) el.placeholder = t.chatPh;
+  el = document.getElementById('sbtn'); if (el) el.innerText = t.sendBtn;
+  el = document.getElementById('tx'); if (el) el.placeholder = t.taskPh;
+  el = document.getElementById('lblUiLang'); if (el) el.innerText = t.lblUiLang;
+  el = document.getElementById('lblAutoListen'); if (el) el.innerHTML = t.lblAutoListen;
+  el = document.getElementById('lblPerm'); if (el) el.innerText = t.lblPerm;
+
+  // Settings ke buttons
+  var backBtn = document.querySelector('.btn-back-settings');
+  if (backBtn) backBtn.innerText = t.backBtn;
+  var setHead = document.querySelector('#settings .settings-back-bar span');
+  if (setHead) setHead.innerText = t.setHead;
+  var addBtn = document.querySelector('#routine button.btn');
+  if (addBtn) addBtn.innerText = t.addBtn;
+
+  var dndB = document.querySelector("button[onclick*=\"'dnd'\"]");
+  if (dndB) dndB.innerText = t.btnDnd;
+  var accB = document.querySelector("button[onclick*=\"'accessibility'\"]");
+  if (accB) accB.innerText = t.btnAcc;
+  var mainB = document.querySelector("button[onclick*=\"'main'\"]");
+  if (mainB) mainB.innerText = t.btnMain;
+  var clrB = document.querySelector("button[onclick*=\"clearQueenChat\"]");
+  if (clrB) clrB.innerText = t.btnClear;
+  var profB = document.querySelector("button[onclick*=\"openUserProfileModal\"]");
+  if (profB) profB.innerText = t.btnProfile;
+  var saveB = document.querySelector("button[onclick*=\"saveS()\"]");
+  if (saveB) saveB.innerText = t.btnSave;
+}
+
+// ===== HANDS-FREE (AUTO-LISTEN) KO PAKKA CHALU KARNA =====
+(function() {
+  var origSay = window.say;
+  if (typeof origSay === 'function') {
+    window.say = function(text, onDone) {
+      return origSay(text, function() {
+        if (typeof onDone === 'function') onDone();
+        if (localStorage.getItem('queen_auto_listen') === 'true' && typeof startListeningRound === 'function') {
+          window.isConversing = true;
+          setTimeout(function() { startListeningRound(); }, 500);
+        }
+      });
+    };
+  }
+})();
 
   </script>
 </body>
