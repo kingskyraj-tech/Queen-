@@ -1721,7 +1721,9 @@ var FULL_UI_LANG = {
 
 function applyUiLang(lang) {
   localStorage.setItem('queen_ui_lang', lang);
+  if (typeof FULL_UI_LANG === 'undefined' || !FULL_UI_LANG) return;
   var t = FULL_UI_LANG[lang] || FULL_UI_LANG.hi;
+  
 
   var el;
   el = document.getElementById('orbStatus'); if (el && !window.isConversing) el.innerText = t.orbIdle;
