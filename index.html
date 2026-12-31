@@ -522,20 +522,41 @@ function speakClean(rawText) {
       if (s) tasks = JSON.parse(s);
     } catch (e) {}
 
-    function go(id) {
-      document.querySelectorAll('.tab').forEach(function(t) {
+var pageHistory = ['home'];
+
+function go(id, isBack) {
+    document.querySelectorAll('.tab').forEach(function(t) {
         t.classList.remove('active');
         t.style.display = 'none';
-      });
-      var target = document.getElementById(id);
-      if (target) {
+    });
+    var target = document.getElementById(id);
+    if (target) {
         target.classList.add('active');
         target.style.display = 'flex';
-      }
-      if (id === 'settings') document.body.classList.add('in-settings');
-      else document.body.classList.remove('in-settings');
-      draw();
     }
+    if (id === 'settings') document.body.classList.add('in-settings');
+    else document.body.classList.remove('in-settings');
+    draw();
+
+    if (!isBack) {
+        if (pageHistory[pageHistory.length - 1] !== id) {
+            pageHistory.push(id);
+            history.pushState({ page: id }, '', '#' + id);
+        }
+    }
+}
+
+window.addEventListener('popstate', function(e) {
+    if (pageHistory.length > 1) {
+        pageHistory.pop();
+        var prev = pageHistory[pageHistory.length - 1] || 'home';
+        go(prev, true);
+    }
+});
+
+// ऐप शुरू होते ही पहली हिस्ट्री सेट करना
+try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
+
     function showTab(id) { go(id); }
 
     function closeSettingsBack() {
@@ -1045,10 +1066,13 @@ function speakClean(rawText) {
           return 'फ़ोन को वाइब्रेट मोड पर कर दिया है।';
         }
       }
-      if (q.includes('setting') || q.includes('सेटिंग')) {
-        openApp('intent:#Intent;action=android.settings.SETTINGS;end');
-        return 'फ़ोन की सेटिंग खोल रही हूँ।';
+      if ((q.includes('phone setting') || q.includes('फोन की सेटिंग') || q.includes('मोबाइल सेटिंग')) && (q.includes('open') || q.includes('खोलो') || q.includes('खोल'))) {
+          if (window.Capacitor?.Plugins?.QueenControl) {
+              window.Capacitor.Plugins.QueenControl.openSettings({ type: 'main' });
+              return 'फ़ोन की सेटिंग खोल रही हूँ।';
+          }
       }
+      
       if (q.includes('time') || q.includes('समय') || q.includes('कितने बजे')) {
         var now = new Date();
         return 'अभी समय हुआ है ' + now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
@@ -1095,6 +1119,20 @@ async function askAI(q, fromVoice) {
     say(cmdReply, function() { if (fromVoice && isConversing) startListeningRound(); });
     return;
   }
+  // हर कैरेक्टर सिर्फ़ अपना नाम बताए (बाकी सारा व्यवहार same रहेगा)
+  var avNames = {
+    queen: 'क्वीन (Queen)',
+    simran: 'सिमरन (Simran)',
+    rani: 'रानी (Rani)',
+    zara: 'ज़ारा (Zara)',
+    maya: 'माया (Maya)',
+    neha: 'नेहा (Neha)',
+    doom: 'डूम (Doom)',
+    witch: 'विच (Witch)'
+  };
+  var activeAv = localStorage.getItem('queen_avatar') || 'queen';
+  var activeAvName = avNames[activeAv] || 'क्वीन (Queen)';
+  var nameRule = ' [नियम: अगर तुमसे पूछा जाए कि तुम कौन हो या तुम्हारा नाम क्या है, तो अपना नाम केवल ' + activeAvName + ' ही बताओ।]';
 
 
       var key = localStorage.getItem('queen_gemini_key') || '';
@@ -1125,7 +1163,7 @@ async function askAI(q, fromVoice) {
           if (fromVoice && isConversing) startListeningRound();
           return;
         }
-        callModel(models[idx], q, key, function(err, d) {
+        callModel(models[idx], q + nameRule, key, function(err, d) {
           if (!err && d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts[0]) {
             clearLoader();
             var rep = d.candidates[0].content.parts[0].text.replace(/\*/g, '').replace(/#/g, '').trim();
@@ -1169,6 +1207,25 @@ const QueenNative = window.Capacitor?.Plugins?.QueenControl;
 async function handleQueenDeviceCommand(text) {
   if (!QueenNative) return false;
   const cmd = (text || "").toLowerCase();
+    // 0. बोलकर अवतार बदलना
+    if (cmd.includes("अवतार") || cmd.includes("avatar") || cmd.includes("बनो") || cmd.includes("रूप लो")) {
+        var newAv = null;
+        if (cmd.includes("माया") || cmd.includes("maya")) newAv = "maya";
+        else if (cmd.includes("नेहा") || cmd.includes("neha")) newAv = "neha";
+        else if (cmd.includes("सिमरन") || cmd.includes("simran")) newAv = "simran";
+        else if (cmd.includes("ज़ारा") || cmd.includes("जारा") || cmd.includes("zara")) newAv = "zara";
+        else if (cmd.includes("रानी") || cmd.includes("rani")) newAv = "rani";
+        else if (cmd.includes("डूम") || cmd.includes("doom")) newAv = "doom";
+        else if (cmd.includes("विच") || cmd.includes("witch") || cmd.includes("चुड़ैल")) newAv = "witch";
+        else if (cmd.includes("क्वीन") || cmd.includes("queen")) newAv = "queen";
+
+        if (newAv) {
+            localStorage.setItem('queen_avatar', newAv);
+            if (document.getElementById('avatarSel')) document.getElementById('avatarSel').value = newAv;
+            if (typeof applyAvatar === 'function') applyAvatar(newAv);
+            return "जी, मैंने अपना अवतार बदल लिया है।";
+        }
+    }
 
   try {
     // 1. टॉर्च कंट्रोल
