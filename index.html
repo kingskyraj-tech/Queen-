@@ -1070,29 +1070,33 @@ function speakClean(rawText) {
       askAI(q, false);
     }
 
-   async function askAI(q, fromVoice) {
-      var ql = q.toLowerCase();
-      if (ql.includes('battery') || ql.includes('बैटरी') || ql.includes('चार्ज')) {
-        checkBatteryAndReply(function(rep) {
-          msg(rep, 'ai');
-          say(rep, function() { if (fromVoice && isConversing) startListeningRound(); });
-        });
-        return;
-      }
+async function askAI(q, fromVoice) {
+  var ql = q.toLowerCase();
+  if (ql.includes('battery') || ql.includes('बैटरी') || ql.includes('चार्ज')) {
+    checkBatteryAndReply(function(rep) {
+      msg(rep, 'ai');
+      say(rep, function() { if (fromVoice && isConversing) startListeningRound(); });
+    });
+    return;
+  }
 
-      var cmdReply = runSmartCommand(q);
-      if (cmdReply) {
-        msg(cmdReply, 'ai');
-        say(cmdReply, function() { if (fromVoice && isConversing) startListeningRound(); });
-        return;
-      }
-      var deviceReply = await handleQueenDeviceCommand(q);
-      if (deviceReply) {
-        msg(deviceReply, 'ai');
-        say(deviceReply, function() { if (fromVoice && isConversing) startListeningRound(); });
-        return;
-      }
-     
+  // 1. पहले नया वाला Native Accessibility/Torch/Volume कंट्रोल चलेगा
+  var deviceReply = await handleQueenDeviceCommand(q);
+  if (deviceReply) {
+    msg(deviceReply, 'ai');
+    say(deviceReply, function() { if (fromVoice && isConversing) startListeningRound(); });
+    return;
+  }
+
+  // 2. अगर उसमें मैच न हो, तब पुराना runSmartCommand चलेगा
+  var cmdReply = runSmartCommand(q);
+  if (cmdReply) {
+    msg(cmdReply, 'ai');
+    say(cmdReply, function() { if (fromVoice && isConversing) startListeningRound(); });
+    return;
+  }
+
+
       var key = localStorage.getItem('queen_gemini_key') || '';
       var btn = document.getElementById('sbtn');
       if (btn) { btn.disabled = true; btn.innerText = '...'; }
