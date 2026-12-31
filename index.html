@@ -352,6 +352,63 @@ body.settings-open .bottom-nav {
   opacity: 0.38;
   filter: grayscale(0.8);
 }
+    /* ===== SETTINGS FULL SCREEN, GLASS TRANSPARENT & NO BOTTOM BAR ===== */
+#settings,
+#settings.active,
+.settings-page,
+.settings-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  z-index: 99999 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  /* पूरा सॉलिड काला हटाकर ट्रांसपेरेंट ग्लास लुक */
+  background: rgba(10, 15, 30, 0.45) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  padding-bottom: 120px !important;
+  box-sizing: border-box !important;
+}
+
+/* अंदर के कार्ड्स और कंटेनर का काला बैकग्राउंड भी हल्का ट्रांसपेरेंट करना */
+#settings .card,
+#settings .settings-card,
+#settings .setting-group,
+#settings .settings-content,
+#settings > div {
+  background: transparent !important;
+}
+
+/* नीचे की वह काली पट्टी (bottom bar) जब Settings खुले तो पूरी तरह हटाना */
+#settings.active ~ .bottom-nav,
+#settings.active ~ nav,
+#settings.active ~ .nav-bar,
+#settings.active ~ footer,
+body.settings-open .bottom-nav,
+body.settings-open nav,
+body.settings-open .nav-bar,
+body.settings-open footer {
+  display: none !important;
+  height: 0 !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ऊपर वाला Settings बार भी हल्का ट्रांसपेरेंट ग्लास */
+#settings .settings-back-bar {
+  background: rgba(10, 15, 30, 0.55) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+
   </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
@@ -1770,6 +1827,231 @@ function applyUiLang(lang) {
       });
     };
   }
+})();
+// ===== BOTTOM NAV KO HOME PAR HAMESHA DIKHANA =====
+(function() {
+  function fixBottomNav() {
+    var nav = document.querySelector('.bottom-nav, nav');
+    var settingsPage = document.getElementById('settings');
+    if (!nav) return;
+    var isSettingsOpen = settingsPage && settingsPage.classList.contains('active');
+    if (isSettingsOpen) {
+      nav.style.setProperty('display', 'none', 'important');
+    } else {
+      nav.style.setProperty('display', 'flex', 'important');
+    }
+  }
+  setInterval(fixBottomNav, 400);
+  window.addEventListener('load', fixBottomNav);
+})();
+// ===== EXISTING VOICE SELECT MEIN HI DOOM vs FEMALE VOICE LOCK =====
+(function() {
+  // यहाँ उन 2 Male Voices के नाम/कीवर्ड हैं जिन्हें आप Doom के लिए चालू रखना चाहते हैं
+  function isMaleVoiceText(text) {
+    var t = (text || '').toLowerCase();
+    return (
+      t.includes('male') ||
+      t.includes('man') ||
+      t.includes('doom') ||
+      t.includes('rohit') ||
+      t.includes('rishi') ||
+      t.includes('amit') ||
+      t.includes('rahul') ||
+      t.includes('deep') ||
+      t.includes('heavy')
+    );
+  }
+
+  function isDoomActive() {
+    var avatarEl = document.querySelector('#avatarSelect, #charSelect, select[id*="avatar" i], select[id*="char" i]');
+    if (avatarEl && avatarEl.value && avatarEl.value.toLowerCase().includes('doom')) return true;
+    var saved = (localStorage.getItem('queen_avatar') || localStorage.getItem('selected_avatar') || localStorage.getItem('avatar') || '').toLowerCase();
+    return saved.includes('doom');
+  }
+
+  function lockExistingVoiceOptions() {
+    var doomSelected = isDoomActive();
+    // पहले वाला ही Voice <select> ढूँढो
+    var voiceSelect = document.querySelector('#voiceSelect, #voice, select[id*="voice" i]');
+    if (!voiceSelect) return;
+
+    var options = voiceSelect.querySelectorAll('option');
+    if (!options.length) return;
+
+    var firstAllowed = null;
+    for (var i = 0; i < options.length; i++) {
+      var opt = options[i];
+      var label = (opt.textContent || '') + ' ' + (opt.value || '');
+      var isMale = isMaleVoiceText(label);
+
+      // Doom के लिए: Male चालू, Female धुंधली और बंद
+      // Female अवतार के लिए: Female चालू, Male धुंधली और बंद
+      var shouldDisable = doomSelected ? !isMale : isMale;
+
+      if (shouldDisable) {
+        opt.disabled = true;
+        opt.style.color = '#888888';
+        opt.style.opacity = '0.45';
+      } else {
+        opt.disabled = false;
+        opt.style.color = '';
+        opt.style.opacity = '1';
+        if (!firstAllowed) firstAllowed = opt.value;
+      }
+    }
+
+    // अगर गलती से कोई बंद (disabled) वॉइस पहले से सिलेक्ट हो तो सही वाले पर बदल दो
+    var currentOpt = voiceSelect.options[voiceSelect.selectedIndex];
+    if (currentOpt && currentOpt.disabled && firstAllowed !== null) {
+      voiceSelect.value = firstAllowed;
+      voiceSelect.dispatchEvent(new Event('change'));
+    }
+  }
+
+  setInterval(lockExistingVoiceOptions, 500);
+  document.addEventListener('change', lockExistingVoiceOptions);
+  window.addEventListener('load', lockExistingVoiceOptions);
+})();
+// ===== A-TO-Z POORE APP KI BHASHA BADALNE WALA MASTER TRANSLATOR =====
+(function() {
+  var EXACT_MAP = {
+    // Settings Top Section
+    "Voice ON (आवाज़ चालू रखें)": {
+      en: "Voice ON (Keep Voice Enabled)",
+      hi: "Voice ON (आवाज़ चालू रखें)",
+      hinglish: "Voice ON (Awaaz chalu rakhein)"
+    },
+    "Queen की आवाज़ चुनें": {
+      en: "Select Queen's Voice",
+      hi: "Queen की आवाज़ चुनें",
+      hinglish: "Queen ki Awaaz chunein"
+    },
+    "इस आवाज़ को सुनें (Test Voice)": {
+      en: "Test This Voice",
+      hi: "इस आवाज़ को सुनें (Test Voice)",
+      hinglish: "Is Awaaz ko Sunein (Test Voice)"
+    },
+    "आवाज़ चुनें (All Voices List)": {
+      en: "All Voices List",
+      hi: "आवाज़ चुनें (All Voices List)",
+      hinglish: "Awaaz Chunein (All Voices List)"
+    },
+    "कैरेक्टर अवतार चुनें (Avatar)": {
+      en: "Select Character Avatar",
+      hi: "कैरेक्टर अवतार चुनें (Avatar)",
+      hinglish: "Character Avatar Chunein"
+    },
+    "Queen (मुख्य वीडियो अवतार)": {
+      en: "Queen (Main Video Avatar)",
+      hi: "Queen (मुख्य वीडियो अवतार)",
+      hinglish: "Queen (Main Video Avatar)"
+    },
+    "Command Mode: बोलकर ऐप, टॉर्च, वॉल्यूम, बैटरी और सेटिंग खोलने के लिए": {
+      en: "Command Mode: Speak to open apps, torch, volume, battery & settings",
+      hi: "Command Mode: बोलकर ऐप, टॉर्च, वॉल्यूम, बैटरी और सेटिंग खोलने के लिए",
+      hinglish: "Command Mode: Bolkar app, torch, volume, battery aur setting kholne ke liye"
+    },
+    "Personal AI Assistant Mode: पूरा, तेज़ और इमोशन के साथ जवाब पाने के लिए": {
+      en: "Personal AI Assistant Mode: Get full, fast & emotional replies",
+      hi: "Personal AI Assistant Mode: पूरा, तेज़ और इमोशन के साथ जवाब पाने के लिए",
+      hinglish: "Personal AI Assistant Mode: Poora, tez aur emotion ke sath jawab pane ke liye"
+    }
+  };
+
+  // Partial word/phrase replacements (for voice names & dynamic strings)
+  var PARTIAL_MAP = [
+    ["आवाज़ चालू रखें", { en: "Keep Voice Enabled", hinglish: "Awaaz chalu rakhein" }],
+    ["Queen की आवाज़ चुनें", { en: "Select Queen's Voice", hinglish: "Queen ki Awaaz chunein" }],
+    ["इस आवाज़ को सुनें", { en: "Test This Voice", hinglish: "Is Awaaz ko sunein" }],
+    ["आवाज़ चुनें", { en: "Select Voice", hinglish: "Awaaz chunein" }],
+    ["कैरेक्टर अवतार चुनें", { en: "Select Character Avatar", hinglish: "Character Avatar chunein" }],
+    ["मुख्य वीडियो अवतार", { en: "Main Video Avatar", hinglish: "Main Video Avatar" }],
+    ["प्यारी और धीमी रोमांटिक", { en: "Sweet & Soft Romantic", hinglish: "Pyari aur dheemi romantic" }],
+    ["बोलकर ऐप, टॉर्च, वॉल्यूम, बैटरी और सेटिंग खोलने के लिए", { en: "Speak to open apps, torch, volume, battery & settings", hinglish: "Bolkar app, torch, volume, battery aur setting kholne ke liye" }],
+    ["पूरा, तेज़ और इमोशन के साथ जवाब पाने के लिए", { en: "Get full, fast & emotional replies", hinglish: "Poora, tez aur emotion ke sath jawab pane ke liye" }],
+    ["बोलने के लिए माइक दबाएँ", { en: "Tap mic to speak", hinglish: "Bolne ke liye mic dabayein" }],
+    ["बोलने के लिए माइक दबाएं", { en: "Tap mic to speak", hinglish: "Bolne ke liye mic dabayein" }]
+  ];
+
+  // Store original Hindi text so switching back to Hindi restores it cleanly
+  var originalTexts = new WeakMap();
+
+  function translateTextNode(node, lang) {
+    if (!node || !node.nodeValue || !node.nodeValue.trim()) return;
+    if (!originalTexts.has(node)) {
+      originalTexts.set(node, node.nodeValue);
+    }
+    var orig = originalTexts.get(node);
+    if (lang === 'hi') {
+      if (node.nodeValue !== orig) node.nodeValue = orig;
+      return;
+    }
+
+    var trimmed = orig.trim();
+    if (EXACT_MAP[trimmed] && EXACT_MAP[trimmed][lang]) {
+      node.nodeValue = orig.replace(trimmed, EXACT_MAP[trimmed][lang]);
+      return;
+    }
+
+    var updated = orig;
+    for (var i = 0; i < PARTIAL_MAP.length; i++) {
+      var hiPhrase = PARTIAL_MAP[i][0];
+      var repl = PARTIAL_MAP[i][1][lang];
+      if (repl && updated.indexOf(hiPhrase) !== -1) {
+        updated = updated.split(hiPhrase).join(repl);
+      }
+    }
+    if (node.nodeValue !== updated) node.nodeValue = updated;
+  }
+
+  window.forceTranslateWholeApp = function(lang) {
+    lang = lang || localStorage.getItem('queen_ui_lang') || 'hi';
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var p = node.parentNode;
+      if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE')) continue;
+      translateTextNode(node, lang);
+    }
+  };
+
+  // Run whenever language changes
+  var oldApply = window.applyUiLang;
+  if (typeof oldApply === 'function') {
+    window.applyUiLang = function(lang) {
+      oldApply(lang);
+      setTimeout(function() { window.forceTranslateWholeApp(lang); }, 50);
+    };
+  }
+
+  // Keep synced on load & after dynamic updates
+  window.addEventListener('load', function() {
+    setTimeout(function() { window.forceTranslateWholeApp(); }, 300);
+  });
+  setInterval(function() {
+    var lang = localStorage.getItem('queen_ui_lang') || 'hi';
+    if (lang !== 'hi') window.forceTranslateWholeApp(lang);
+  }, 1000);
+})();
+// ===== HOME SCREEN KA MIC TEXT ("बोलने के लिए माइक दबाएँ") ENGLISH MEIN BADALNA =====
+(function() {
+  function fixOrbStatusLang() {
+    var lang = localStorage.getItem('queen_ui_lang') || 'hi';
+    var orb = document.getElementById('orbStatus');
+    if (!orb) return;
+    var txt = (orb.innerText || '').trim();
+    if (lang === 'en') {
+      if (txt.includes('बोलने के लिए') || txt.includes('माइक दबा')) {
+        orb.innerText = '🎙️ Tap mic to speak';
+      }
+    } else if (lang === 'hinglish') {
+      if (txt.includes('बोलने के लिए') || txt.includes('माइक दबा')) {
+        orb.innerText = '🎙️ Bolne ke liye mic dabayein';
+      }
+    }
+  }
+  setInterval(fixOrbStatusLang, 300);
+  window.addEventListener('load', fixOrbStatusLang);
 })();
 
   </script>
