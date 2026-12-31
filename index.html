@@ -1070,7 +1070,7 @@ function speakClean(rawText) {
       askAI(q, false);
     }
 
-    function askAI(q, fromVoice) {
+   async function askAI(q, fromVoice) {
       var ql = q.toLowerCase();
       if (ql.includes('battery') || ql.includes('बैटरी') || ql.includes('चार्ज')) {
         checkBatteryAndReply(function(rep) {
@@ -1086,7 +1086,13 @@ function speakClean(rawText) {
         say(cmdReply, function() { if (fromVoice && isConversing) startListeningRound(); });
         return;
       }
-
+      var deviceReply = await handleQueenDeviceCommand(q);
+      if (deviceReply) {
+        msg(deviceReply, 'ai');
+        say(deviceReply, function() { if (fromVoice && isConversing) startListeningRound(); });
+        return;
+      }
+     
       var key = localStorage.getItem('queen_gemini_key') || '';
       var btn = document.getElementById('sbtn');
       if (btn) { btn.disabled = true; btn.innerText = '...'; }
@@ -1153,6 +1159,82 @@ function speakClean(rawText) {
       }
       draw();
     } catch (e) {}
+ // Queen Native Control (Accessibility + Torch + Volume + Settings)
+const QueenNative = window.Capacitor?.Plugins?.QueenControl;
+
+async function handleQueenDeviceCommand(text) {
+  if (!QueenNative) return false;
+  const cmd = (text || "").toLowerCase();
+
+  try {
+    // 1. टॉर्च कंट्रोल
+    if (cmd.includes("टॉर्च ऑन") || cmd.includes("टॉर्च जलाओ") || cmd.includes("torch on")) {
+      await QueenNative.setTorch({ on: true });
+      return "टॉर्च चालू कर दी है।";
+    }
+    if (cmd.includes("टॉर्च ऑफ") || cmd.includes("टॉर्च बंद") || cmd.includes("torch off")) {
+      await QueenNative.setTorch({ on: false });
+      return "टॉर्च बंद कर दी है।";
+    }
+
+    // 2. वॉल्यूम कंट्रोल
+    if (cmd.includes("आवाज़ बढ़ाओ") || cmd.includes("volume up")) {
+      await QueenNative.setVolume({ action: "up" });
+      return "आवाज़ बढ़ा दी है।";
+    }
+    if (cmd.includes("आवाज़ कम") || cmd.includes("volume down")) {
+      await QueenNative.setVolume({ action: "down" });
+      return "आवाज़ कम कर दी है।";
+    }
+    if (cmd.includes("साइलेंट") || cmd.includes("mute")) {
+      await QueenNative.setVolume({ action: "mute" });
+      return "फ़ोन साइलेंट कर दिया है।";
+    }
+
+    // 3. Accessibility ग्लोबल एक्शन
+    if (cmd.includes("होम जाओ") || cmd.includes("home screen") || cmd.includes("go home")) {
+      await QueenNative.globalAction({ action: "home" });
+      return "होम स्क्रीन पर जा रही हूँ।";
+    }
+    if (cmd.includes("बैक करो") || cmd.includes("पीछे जाओ") || cmd.includes("go back")) {
+      await QueenNative.globalAction({ action: "back" });
+      return "पीछे जा रही हूँ।";
+    }
+    if (cmd.includes("नोटिफिकेशन खोलो") || cmd.includes("notifications")) {
+      await QueenNative.globalAction({ action: "notifications" });
+      return "नोटिफिकेशन पैनल खोल दिया है।";
+    }
+    if (cmd.includes("रीसेंट ऐप") || cmd.includes("recent apps")) {
+      await QueenNative.globalAction({ action: "recents" });
+      return "रीसेंट ऐप्स खोल दिए हैं।";
+    }
+
+    // 4. सेटिंग्स खोलना
+    if (cmd.includes("accessibility") || cmd.includes("एक्सेसिबिलिटी")) {
+      await QueenNative.openSettings({ type: "accessibility" });
+      return "Accessibility सेटिंग्स खोल दी है।";
+    }
+    if (cmd.includes("wifi") || cmd.includes("वाईफाई")) {
+      await QueenNative.openSettings({ type: "wifi" });
+      return "WiFi सेटिंग्स खोल दी है।";
+    }
+    if (cmd.includes("bluetooth") || cmd.includes("ब्लूटूथ")) {
+      await QueenNative.openSettings({ type: "bluetooth" });
+      return "Bluetooth सेटिंग्स खोल दी है।";
+    }
+
+    // 5. किसी भी बटन पर क्लिक ("क्लिक करो X" या "click X")
+    if (cmd.startsWith("click ") || cmd.startsWith("क्लिक करो ")) {
+      const target = text.replace(/^(click|क्लिक करो)\s+/i, "").trim();
+      const res = await QueenNative.clickText({ text: target });
+      return res?.clicked ? `"${target}" पर क्लिक कर दिया।` : `"${target}" स्क्रीन पर नहीं मिला।`;
+    }
+  } catch (err) {
+    return "एरर: पहले Settings → Accessibility में Queen को ON कर लो।";
+  }
+  return false;
+}
+ 
   </script>
 </body>
 </html>
