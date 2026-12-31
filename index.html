@@ -394,9 +394,32 @@
         </label>
 
         <label style="display:flex;align-items:flex-start;gap:10px;">
-          <input type="checkbox" id="assistantModeOn" style="width:20px;height:20px;margin-top:2px;" />
+          <input type="checkbox" id="assistantModeOn" style="width:20px;height:20px;margin-top:2px;" onchange="localStorage.setItem('queen_assistant_mode', this.checked)" />
+          
           <span><b>✨ Personal AI Assistant Mode:</b> पूरा, तेज़ और इमोशन के साथ जवाब पाने के लिए</span>
         </label>
+            <hr style="border:0;border-top:1px solid #334155;margin:14px 0;">
+
+    <label><b id="lblUiLang">📱 App Language (ऐप की भाषा)</b></label>
+    <select id="uiLangSel" onchange="applyUiLang(this.value)">
+        <option value="hi">हिंदी (Hindi)</option>
+        <option value="en">English</option>
+        <option value="hinglish">Hinglish</option>
+    </select>
+
+    <label style="display:flex;align-items:center;gap:10px;margin-top:10px;">
+        <input type="checkbox" id="autoListenOn" style="width:20px;height:20px;" onchange="localStorage.setItem('queen_auto_listen', this.checked); if(this.checked && typeof startListeningRound === 'function'){ isConversing = true; startListeningRound(); } else { isConversing = false; }" />
+
+        <span id="lblAutoListen"><b>Auto-Listen Mode:</b> जवाब के बाद अपने आप फिर सुने</span>
+    </label>
+
+    <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+        <b id="lblPerm">🔐 Phone Permissions (शॉर्टकट)</b>
+        <button type="button" class="btn" style="background:#334155;" onclick="openNativePerm('dnd')">🔇 Silent / DND Permission</button>
+        <button type="button" class="btn" style="background:#334155;" onclick="openNativePerm('accessibility')">♿ Accessibility Settings</button>
+        <button type="button" class="btn" style="background:#334155;" onclick="openNativePerm('main')">⚙️ Phone Main Settings</button>
+        <button type="button" class="btn" style="background:#991b1b;" onclick="clearQueenChat()">🗑️ Clear Chat History</button>
+    </div>
 
         <button type="button" class="btn" onclick="saveS()">💾 Save Settings</button>
       <div style="margin-top: 15px; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: rgba(15, 23, 42, 0.7); text-align: center;">
@@ -1133,6 +1156,10 @@ async function askAI(q, fromVoice) {
   var activeAv = localStorage.getItem('queen_avatar') || 'queen';
   var activeAvName = avNames[activeAv] || 'क्वीन (Queen)';
   var nameRule = ' [नियम: अगर तुमसे पूछा जाए कि तुम कौन हो या तुम्हारा नाम क्या है, तो अपना नाम केवल ' + activeAvName + ' ही बताओ।]';
+  var isAssistantOn = localStorage.getItem('queen_assistant_mode') === 'true';
+  var modeRule = isAssistantOn ? ' [स्टाइल: एक प्यारे, तेज़ और इमोशनल पर्सनल AI असिस्टेंट की तरह पूरा और मददगार जवाब दो।]' : ' [स्टाइल: सीधा और छोटा जवाब दो।]';
+  nameRule = nameRule + modeRule;
+
 
 
       var key = localStorage.getItem('queen_gemini_key') || '';
@@ -1295,6 +1322,56 @@ async function handleQueenDeviceCommand(text) {
   }
   return false;
 }
+    var UI_TEXTS = {
+    hi: {
+        uiLang: "📱 ऐप की भाषा (App Language)",
+        autoListen: "<b>ऑटो-लिसन मोड:</b> जवाब के बाद अपने आप फिर सुने",
+        perm: "🔐 फ़ोन परमिशन (शॉर्टकट)"
+    },
+    en: {
+        uiLang: "📱 App Language",
+        autoListen: "<b>Auto-Listen Mode:</b> Listen again automatically after reply",
+        perm: "🔐 Phone Permissions (Shortcuts)"
+    },
+    hinglish: {
+        uiLang: "📱 App ki Bhasha (App Language)",
+        autoListen: "<b>Auto-Listen Mode:</b> Jawab ke baad apne aap fir sune",
+        perm: "🔐 Phone Permissions (Shortcuts)"
+    }
+};
+
+function applyUiLang(lang) {
+    localStorage.setItem('queen_ui_lang', lang);
+    var t = UI_TEXTS[lang] || UI_TEXTS.hi;
+    if (document.getElementById('lblUiLang')) document.getElementById('lblUiLang').innerText = t.uiLang;
+    if (document.getElementById('lblAutoListen')) document.getElementById('lblAutoListen').innerHTML = t.autoListen;
+    if (document.getElementById('lblPerm')) document.getElementById('lblPerm').innerText = t.perm;
+}
+
+function openNativePerm(type) {
+    if (window.Capacitor?.Plugins?.QueenControl) {
+        window.Capacitor.Plugins.QueenControl.openSettings({ type: type });
+    } else {
+        alert("यह बटन Android ऐप के अंदर काम करता है।");
+    }
+}
+
+function clearQueenChat() {
+    var box = document.getElementById('chatBox');
+    if (box) box.innerHTML = '';
+    alert("चैट साफ़ हो गई है!");
+}
+
+// ऐप खुलते ही सेव की गई UI भाषा और Auto-Listen लागू करना
+(function() {
+    var savedUiLang = localStorage.getItem('queen_ui_lang') || 'hi';
+    if (document.getElementById('uiLangSel')) document.getElementById('uiLangSel').value = savedUiLang;
+    applyUiLang(savedUiLang);
+    if (document.getElementById('autoListenOn')) {
+        document.getElementById('autoListenOn').checked = localStorage.getItem('queen_auto_listen') === 'true';
+    }
+})();
+
  
   </script>
 </body>
