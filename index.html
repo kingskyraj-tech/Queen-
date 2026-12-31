@@ -408,7 +408,47 @@ body.settings-open footer {
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
 }
+/* ===== SETTINGS: ASLI TRANSPARENT + BOTTOM NAV HAMESHA DIKHE ===== */
+#settings,
+#settings.active,
+.settings-page,
+.settings-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  z-index: 900 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  /* पहले वाला ठोस काला हटाकर असली हल्का ट्रांसपेरेंट ग्लास */
+  background: rgba(8, 12, 24, 0.28) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  /* नीचे वाले बटनों के ऊपर सारे ऑप्शन बिना कटे दिखें */
+  padding-bottom: 130px !important;
+  box-sizing: border-box !important;
+}
 
+/* अंदर के बॉक्स भी ट्रांसपेरेंट रहें */
+#settings > div,
+#settings .settings-content,
+#settings .card,
+#settings .settings-card {
+  background: rgba(15, 23, 42, 0.22) !important;
+}
+
+/* बॉटम बटन पहले जैसे हमेशा दिखें (कोई बटन गायब नहीं होगा) */
+.bottom-nav,
+nav,
+.nav-bar,
+#bottomNav {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}
   </style>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 </head>
@@ -1828,22 +1868,7 @@ function applyUiLang(lang) {
     };
   }
 })();
-// ===== BOTTOM NAV KO HOME PAR HAMESHA DIKHANA =====
-(function() {
-  function fixBottomNav() {
-    var nav = document.querySelector('.bottom-nav, nav');
-    var settingsPage = document.getElementById('settings');
-    if (!nav) return;
-    var isSettingsOpen = settingsPage && settingsPage.classList.contains('active');
-    if (isSettingsOpen) {
-      nav.style.setProperty('display', 'none', 'important');
-    } else {
-      nav.style.setProperty('display', 'flex', 'important');
-    }
-  }
-  setInterval(fixBottomNav, 400);
-  window.addEventListener('load', fixBottomNav);
-})();
+
 // ===== EXISTING VOICE SELECT MEIN HI DOOM vs FEMALE VOICE LOCK =====
 (function() {
   // यहाँ उन 2 Male Voices के नाम/कीवर्ड हैं जिन्हें आप Doom के लिए चालू रखना चाहते हैं
@@ -2053,8 +2078,101 @@ function applyUiLang(lang) {
   setInterval(fixOrbStatusLang, 300);
   window.addEventListener('load', fixOrbStatusLang);
 })();
-alert("NEW APK 107 LOADED!");
-    
+// ===== STEP-BY-STEP MOBILE BACK & APP BACK FIX =====
+(function() {
+  // Home के अलावा किसी भी पेज पर जाने पर हिस्ट्री में एक स्टेप जोड़ो
+  function pushBackState() {
+    if (!window.history.state || window.history.state.page !== 'sub') {
+      window.history.pushState({ page: 'sub' }, '');
+    }
+  }
+
+  function goBackToHome() {
+    // 1. पहले ऐप का अपना बैक / होम फ़ंक्शन चलाओ
+    var backBtn = document.querySelector('.btn-back-settings, #settings .btn-back, button[onclick*="goHome"], button[onclick*="showTab(\'home\')"]');
+    var settingsPage = document.getElementById('settings');
+    var chatPage = document.getElementById('chat');
+    var routinePage = document.getElementById('routine');
+
+    var isSubOpen =
+      (settingsPage && settingsPage.classList.contains('active')) ||
+      (chatPage && chatPage.classList.contains('active')) ||
+      (routinePage && routinePage.classList.contains('active'));
+
+    if (backBtn && settingsPage && settingsPage.classList.contains('active')) {
+      backBtn.click();
+      return true;
+    }
+
+    if (typeof window.showTab === 'function') {
+      window.showTab('home');
+      return true;
+    }
+
+    // 2. Fallback: सीधे active क्लास बदलकर Home दिखाओ
+    var pages = document.querySelectorAll('#settings, #chat, #routine');
+    for (var i = 0; i < pages.length; i++) {
+      pages[i].classList.remove('active');
+    }
+    var homePage = document.getElementById('home');
+    if (homePage) homePage.classList.add('active');
+    return isSubOpen;
+  }
+
+  // जब भी कोई Settings/Chat/Routine खोले तो बैक-स्टेप सेव करो
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+    if (!target) return;
+    var text = (target.innerText || '').toLowerCase();
+    var onclick = (target.getAttribute && target.getAttribute('onclick')) || '';
+    if (
+      text.includes('settings') || text.includes('chat') || text.includes('routine') ||
+      onclick.includes('settings') || onclick.includes('chat') || onclick.includes('routine')
+    ) {
+      setTimeout(pushBackState, 50);
+    }
+  });
+
+  // Android / ब्राउज़र का Back बटन या साइड स्वाइप दबाने पर
+  window.addEventListener('popstate', function() {
+    var settingsPage = document.getElementById('settings');
+    var chatPage = document.getElementById('chat');
+    var routinePage = document.getElementById('routine');
+    var isSubOpen =
+      (settingsPage && settingsPage.classList.contains('active')) ||
+      (chatPage && chatPage.classList.contains('active')) ||
+      (routinePage && routinePage.classList.contains('active'));
+
+    if (isSubOpen) {
+      goBackToHome();
+    }
+  });
+
+  // Capacitor (Android Hardware Back Button) सपोर्ट
+  document.addEventListener('deviceready', function() {
+    document.addEventListener('backbutton', function(e) {
+      var settingsPage = document.getElementById('settings');
+      var chatPage = document.getElementById('chat');
+      var routinePage = document.getElementById('routine');
+      var isSubOpen =
+        (settingsPage && settingsPage.classList.contains('active')) ||
+        (chatPage && chatPage.classList.contains('active')) ||
+        (routinePage && routinePage.classList.contains('active'));
+
+      if (isSubOpen) {
+        e.preventDefault();
+        goBackToHome();
+      }
+    }, false);
+  }, false);
+
+  // अगर Capacitor App प्लगइन उपलब्ध हो तो भी पकड़ो
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener('backButton', function() {
+      goBackToHome();
+    });
+  }
+})();
   </script>
 </body>
 </html>
