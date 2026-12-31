@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
 import android.provider.Settings;
+import android.app.NotificationManager;
+import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -39,13 +41,24 @@ public class QueenControlPlugin extends Plugin {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
             } else if ("down".equals(action)) {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
-            } else if ("mute".equals(action)) {
-                audio.setRingerMode(AudioManager.RINGER_MODE_SILENT);
-            } else if ("vibrate".equals(action)) {
-                audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
-            } else if ("normal".equals(action)) {
-                audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
-            }
+          } else if ("mute".equals(action) || "vibrate".equals(action) || "normal".equals(action)) {
+              NotificationManager nm = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null && !nm.isNotificationPolicyAccessGranted()) {
+                  Intent dndIntent = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                  dndIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getContext().startActivity(dndIntent);
+                  call.reject("DND_PERMISSION_REQUIRED");
+                  return;
+              }
+              if ("mute".equals(action)) {
+                  audio.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+              } else if ("vibrate".equals(action)) {
+                  audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+              } else if ("normal".equals(action)) {
+                  audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+              }
+          }
+
             call.resolve();
         } catch (Exception e) {
             call.reject("Volume error: " + e.getMessage());
@@ -62,8 +75,8 @@ public class QueenControlPlugin extends Plugin {
             else if ("airplane".equals(type)) action = Settings.ACTION_AIRPLANE_MODE_SETTINGS;
             else if ("sound".equals(type)) action = Settings.ACTION_SOUND_SETTINGS;
             else if ("display".equals(type)) action = Settings.ACTION_DISPLAY_SETTINGS;
-            else if ("accessibility".equals(type)) action = Settings.ACTION_ACCESSIBILITY_SETTINGS;
-
+            else if ("dnd".equals(type)) action = Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS;
+            
             Intent intent = new Intent(action);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
