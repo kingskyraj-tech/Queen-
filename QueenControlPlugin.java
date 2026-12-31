@@ -68,23 +68,39 @@ public class QueenControlPlugin extends Plugin {
     @PluginMethod
     public void openSettings(PluginCall call) {
         String type = call.getString("type", "main");
+        if (type == null) type = "main";
+        type = type.trim().toLowerCase();
+
+        Intent intent;
         try {
-            String action = Settings.ACTION_SETTINGS;
-            if ("wifi".equals(type)) action = Settings.ACTION_WIFI_SETTINGS;
-            else if ("bluetooth".equals(type)) action = Settings.ACTION_BLUETOOTH_SETTINGS;
-            else if ("airplane".equals(type)) action = Settings.ACTION_AIRPLANE_MODE_SETTINGS;
-            else if ("sound".equals(type)) action = Settings.ACTION_SOUND_SETTINGS;
-            else if ("display".equals(type)) action = Settings.ACTION_DISPLAY_SETTINGS;
-            else if ("dnd".equals(type)) action = Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS;
-            
-            Intent intent = new Intent(action);
+            if ("accessibility".equals(type)) {
+                intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            } else if ("dnd".equals(type)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    intent = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                } else {
+                    intent = new Intent(Settings.ACTION_SETTINGS);
+                }
+            } else if ("battery".equals(type)) {
+                intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            } else {
+                intent = new Intent(Settings.ACTION_SETTINGS);
+            }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
             call.resolve();
         } catch (Exception e) {
-            call.reject("Settings error: " + e.getMessage());
+            try {
+                Intent fallback = new Intent(Settings.ACTION_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(fallback);
+                call.resolve();
+            } catch (Exception ex) {
+                call.reject("Settings open error: " + ex.getMessage());
+            }
         }
     }
+
 
     @PluginMethod
     public void clickText(PluginCall call) {
