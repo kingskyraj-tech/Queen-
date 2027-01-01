@@ -754,19 +754,30 @@ function speakClean(rawText) {
 var pageHistory = ['home'];
 
 function go(id, isBack) {
-    document.querySelectorAll('.tab').forEach(function(t) {
-        t.classList.remove('active');
-        t.style.display = 'none';
-    });
-    var target = document.getElementById(id);
-    if (target) {
-        target.classList.add('active');
-        target.style.display = 'flex';
+  document.querySelectorAll('.tab').forEach(function(t) {
+    t.classList.remove('active');
+    if (id === 'settings' && t.id === 'home') {
+      t.style.display = 'flex';
+    } else {
+      t.style.display = 'none';
     }
-    if (id === 'settings') document.body.classList.add('in-settings');
-    else document.body.classList.remove('in-settings');
-    draw();
+  });
+  var target = document.getElementById(id);
+  if (target) {
+    target.classList.add('active');
+    target.style.display = (id === 'settings') ? 'block' : 'flex';
+  }
+  if (id === 'settings') document.body.classList.add('in-settings');
+  else document.body.classList.remove('in-settings');
+  draw();
 
+  if (!isBack) {
+    if (pageHistory[pageHistory.length - 1] !== id) {
+      pageHistory.push(id);
+      history.pushState({ page: id }, '', '#' + id);
+    }
+  }
+}
     if (!isBack) {
         if (pageHistory[pageHistory.length - 1] !== id) {
             pageHistory.push(id);
@@ -1742,15 +1753,6 @@ function closeVoicePicker() {
     });
   }
 
-  // Settings खुलने पर bottom-nav छिपाना
-  var origShowTab = window.showTab;
-  if (typeof origShowTab === 'function') {
-    window.showTab = function(tab) {
-      origShowTab(tab);
-      if (tab === 'settings') document.body.classList.add('settings-open');
-      else document.body.classList.remove('settings-open');
-    };
-  }
 })();
 // ===== A to Z COMPLETE APP LANGUAGE (Hindi / English / Hinglish) =====
 var FULL_UI_LANG = {
