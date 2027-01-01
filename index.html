@@ -2145,7 +2145,119 @@ window.addEventListener('DOMContentLoaded', function() {
 setTimeout(function() {
   if (typeof releaseQueenMic === 'function') releaseQueenMic();
 }, 400);
-  
+ // ===== VOICE COMMANDS: Bolkar Avatar aur Settings badalna =====
+function runQueenVoiceCommand(rawText) {
+  var t = (rawText || '').toLowerCase().trim();
+  if (!t) return false;
+
+  // Helper: Settings save + UI update
+  function applyAvatarByCmd(avId, labelName) {
+    var avSel = document.getElementById('avatarSel');
+    if (avSel) {
+      avSel.value = avId;
+      avSel.dispatchEvent(new Event('change'));
+    }
+    localStorage.setItem('queen_avatar', avId);
+
+    // Doom par Male voice aur baki par Female voice apne aap
+    var vSel = document.getElementById('voicePreset');
+    var curV = (vSel ? vSel.value : (localStorage.getItem('queen_voice_preset') || 'priya')).toLowerCase();
+    var isMaleV = (curV === 'male_classic' || curV === 'male_deep');
+    if (avId === 'doom' && !isMaleV) {
+      if (vSel) vSel.value = 'male_classic';
+      localStorage.setItem('queen_voice_preset', 'male_classic');
+    } else if (avId !== 'doom' && isMaleV) {
+      if (vSel) vSel.value = 'priya';
+      localStorage.setItem('queen_voice_preset', 'priya');
+    }
+    if (typeof saveS === 'function') saveS();
+    if (typeof window.say === 'function') window.say('ठीक है, मैंने ' + labelName + ' अवतार सेट कर दिया है।');
+    return true;
+  }
+
+  // 1. AVATAR CHANGE COMMANDS
+  if (t.includes('doom') || t.includes('डूम')) return applyAvatarByCmd('doom', 'Doom');
+  if (t.includes('witch') || t.includes('विच')) return applyAvatarByCmd('witch', 'Witch');
+  if (t.includes('simran') || t.includes('सिमरन')) return applyAvatarByCmd('simran', 'Simran');
+  if (t.includes('zara') || t.includes('जारा') || t.includes('ज़ारा')) return applyAvatarByCmd('zara', 'Zara');
+  if (t.includes('rani') || t.includes('रानी')) return applyAvatarByCmd('rani', 'Rani');
+  if (t.includes('maya') || t.includes('माया')) return applyAvatarByCmd('maya', 'Maya');
+  if (t.includes('neha') || t.includes('नेहा')) return applyAvatarByCmd('neha', 'Neha');
+  if ((t.includes('queen') || t.includes('क्वीन')) && (t.includes('avatar') || t.includes('अवतार') || t.includes('bano') || t.includes('lagao') || t.includes('change') || t.includes('बदलो'))) {
+    return applyAvatarByCmd('queen', 'Queen');
+  }
+
+  // 2. APP LANGUAGE COMMANDS
+  if ((t.includes('hindi') || t.includes('हिंदी')) && (t.includes('karo') || t.includes('lang') || t.includes('भाषा') || t.includes('set') || t.includes('करो'))) {
+    if (typeof applyUiLang === 'function') applyUiLang('hi');
+    if (typeof window.say === 'function') window.say('ऐप की भाषा हिंदी कर दी गई है।');
+    return true;
+  }
+  if ((t.includes('english') || t.includes('इंग्लिश') || t.includes('अंग्रेजी')) && (t.includes('karo') || t.includes('lang') || t.includes('भाषा') || t.includes('set') || t.includes('करो'))) {
+    if (typeof applyUiLang === 'function') applyUiLang('en');
+    if (typeof window.say === 'function') window.say('App language has been changed to English.');
+    return true;
+  }
+  if ((t.includes('hinglish') || t.includes('हिंग्लिश')) && (t.includes('karo') || t.includes('lang') || t.includes('भाषा') || t.includes('set') || t.includes('करो'))) {
+    if (typeof applyUiLang === 'function') applyUiLang('hinglish');
+    if (typeof window.say === 'function') window.say('App language Hinglish set kar di gayi hai.');
+    return true;
+  }
+
+  // 3. VOICE ON / OFF
+  if (t.includes('aawaz band') || t.includes('awaz band') || t.includes('आवाज़ बंद') || t.includes('आवाज बंद') || t.includes('voice off') || t.includes('mute')) {
+    var vOn = document.getElementById('von');
+    if (vOn) vOn.checked = false;
+    if (typeof saveS === 'function') saveS();
+    return true;
+  }
+  if (t.includes('aawaz chalu') || t.includes('awaz chalu') || t.includes('आवाज़ चालू') || t.includes('आवाज चालू') || t.includes('voice on') || t.includes('unmute')) {
+    var vOn2 = document.getElementById('von');
+    if (vOn2) vOn2.checked = true;
+    if (typeof saveS === 'function') saveS();
+    if (typeof window.say === 'function') window.say('मेरी आवाज़ चालू हो गई है।');
+    return true;
+  }
+
+  // 4. PAGE NAVIGATION (Settings / Chat / Routine / Home)
+  if (t.includes('setting') || t.includes('सेटिंग')) {
+    if (typeof showTab === 'function') showTab('settings');
+    else if (typeof go === 'function') go('settings');
+    return true;
+  }
+  if (t.includes('routine') || t.includes('रूटीन')) {
+    if (typeof showTab === 'function') showTab('routine');
+    else if (typeof go === 'function') go('routine');
+    return true;
+  }
+  if (t.includes('home') || t.includes('होम')) {
+    if (typeof closeSettingsBack === 'function') closeSettingsBack();
+    else if (typeof showTab === 'function') showTab('home');
+    return true;
+  }
+
+  return false;
+}
+
+// Send button / Chat input ko intercept karna
+(function() {
+  var origSend = window.send || window.sendMsg || window.askGemini;
+  if (typeof origSend === 'function') {
+    var wrapped = function(msg) {
+      var inputEl = document.getElementById('chatInput') || document.querySelector('input[type="text"], textarea');
+      var txt = msg || (inputEl ? inputEl.value : '');
+      if (runQueenVoiceCommand(txt)) {
+        if (inputEl && !msg) inputEl.value = '';
+        return;
+      }
+      return origSend.apply(this, arguments);
+    };
+    if (typeof window.send === 'function') window.send = wrapped;
+    if (typeof window.sendMsg === 'function') window.sendMsg = wrapped;
+    if (typeof window.askGemini === 'function') window.askGemini = wrapped;
+  }
+})();
+ 
 })();
   </script>
 </body>
