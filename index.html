@@ -1785,23 +1785,21 @@ if (firstMsg && t.chatWelcome) {
   var saveB = document.querySelector("button[onclick*=\"saveS()\"]");
   if (saveB) saveB.innerText = t.btnSave;
 }
-
-// ===== HANDS-FREE (AUTO-LISTEN) KO PAKKA CHALU KARNA =====
+// ===== AUTO-LISTEN LOCK: Bina button dabaye mic kabhi chalu na ho =====
 (function() {
+  localStorage.setItem('queen_auto_listen', 'false');
+  window.isConversing = false;
   var origSay = window.say;
   if (typeof origSay === 'function') {
     window.say = function(text, onDone) {
       return origSay(text, function() {
         if (typeof onDone === 'function') onDone();
-        if (localStorage.getItem('queen_auto_listen') === 'true' && typeof startListeningRound === 'function') {
-          window.isConversing = true;
-          setTimeout(function() { startListeningRound(); }, 500);
-        }
+        // Jawab ke baad apne aap dusra mic chalu NA ho
       });
     };
   }
 })();
-
+    
 // ===== EXISTING VOICE SELECT MEIN HI DOOM vs FEMALE VOICE LOCK =====
 (function() {
   // यहाँ उन 2 Male Voices के नाम/कीवर्ड हैं जिन्हें आप Doom के लिए चालू रखना चाहते हैं
@@ -2139,7 +2137,15 @@ document.addEventListener('visibilitychange', function() {
   if (document.hidden) releaseQueenMic();
 });
 window.addEventListener('blur', releaseQueenMic);
-
+// App khulte hi koi bhi purana/chhupa hua mic band karo
+window.addEventListener('DOMContentLoaded', function() {
+  if (typeof releaseQueenMic === 'function') releaseQueenMic();
+  localStorage.setItem('queen_auto_listen', 'false');
+});
+setTimeout(function() {
+  if (typeof releaseQueenMic === 'function') releaseQueenMic();
+}, 400);
+  
 })();
   </script>
 </body>
