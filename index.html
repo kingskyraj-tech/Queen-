@@ -505,11 +505,12 @@ nav,
     </div>
 
     <div id="settings" class="tab">
-      <div class="settings-back-bar">
-        <button type="button" class="btn-back-settings" onclick="closeSettingsBack()">← Back</button>
-        <span style="font-size:18px;font-weight:bold;">⚙️ Settings</span>
-      </div>
-
+<div class="settings-back-bar" style="display:flex;align-items:center;gap:10px;">
+  <button type="button" class="btn-back-settings" onclick="closeSettingsBack()">← Back</button>
+  <span style="font-size:18px;font-weight:bold;">⚙️ Settings</span>
+  <button type="button" class="btn" onclick="saveS()" style="margin-left:auto;width:auto;padding:6px 14px;font-size:14px;background:#22c55e;border-radius:8px;">💾 Save</button>
+</div>
+      
       <div class="card">
         <label><b>Gemini API Key</b></label>
         <input type="password" id="akey" placeholder="AIzaSy..." />
@@ -597,7 +598,6 @@ nav,
       
     </div>
 
-        <button type="button" class="btn" onclick="saveS()">💾 Save Settings</button>
       <div style="margin-top: 15px; padding: 12px; border: 1px solid #334155; border-radius: 10px; background: rgba(15, 23, 42, 0.7); text-align: center;">
   <div style="font-weight: bold; font-size: 14px; margin-bottom: 6px; color: #38bdf8;">❓ Help & Support</div>
   <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 8px;">किसी भी मदद या सुझाव के लिए ईमेल करें:</div>
@@ -1724,29 +1724,35 @@ function closeVoicePicker() {
   if (m) m.style.display = 'none';
 }
 
-// Avatar बदलते ही अपने आप सही Voice लॉक और पॉप-अप खोलना
+// Avatar बदलते ही तभी Pop-up खोलना जब पहले से गलत Voice सिलेक्ट हो
 (function() {
   var avSel = document.getElementById('avatarSel');
   if (avSel) {
     avSel.addEventListener('change', function() {
       var av = (avSel.value || '').toLowerCase();
       var vSel = document.getElementById('voicePreset');
+      var curVoice = (vSel ? vSel.value : (localStorage.getItem('queen_voice_preset') || 'priya')).toLowerCase();
+      var isMaleVoice = (curVoice === 'male_classic' || curVoice === 'male_deep');
+
       if (av === 'doom') {
-        if (vSel && vSel.value !== 'male_classic' && vSel.value !== 'male_deep') {
-          vSel.value = 'male_classic';
+        // Doom चुना है: अगर पहले से Female voice (1-7) है तभी Pop-up खुले
+        if (!isMaleVoice) {
+          if (vSel) vSel.value = 'male_classic';
           localStorage.setItem('queen_voice_preset', 'male_classic');
+          if (typeof openVoicePicker === 'function') openVoicePicker();
         }
-        openVoicePicker();
       } else {
-        if (vSel && (vSel.value === 'male_classic' || vSel.value === 'male_deep')) {
-          vSel.value = 'priya';
+        // Female अवतार चुना है: अगर पहले से Male voice (8-9) है तभी Pop-up खुले
+        if (isMaleVoice) {
+          if (vSel) vSel.value = 'priya';
           localStorage.setItem('queen_voice_preset', 'priya');
+          if (typeof openVoicePicker === 'function') openVoicePicker();
         }
       }
     });
   }
-
 })();
+
 // ===== A to Z COMPLETE APP LANGUAGE (Hindi / English / Hinglish) =====
 var FULL_UI_LANG = {
   hi: {
@@ -1825,7 +1831,15 @@ function applyUiLang(lang) {
   el = document.getElementById('lblUiLang'); if (el) el.innerText = t.lblUiLang;
   el = document.getElementById('lblAutoListen'); if (el) el.innerHTML = t.lblAutoListen;
   el = document.getElementById('lblPerm'); if (el) el.innerText = t.lblPerm;
-
+// Chat ka pehla welcome message bhi bhasha ke anusar badalna
+var firstMsg = document.querySelector('#chatBox .msg');
+if (firstMsg && t.chatWelcome) {
+  var mTxt = (firstMsg.innerText || '').trim();
+  if (mTxt.includes('नमस्ते') || mTxt.includes('Hello!') || mTxt.includes('Namaste!')) {
+    firstMsg.innerText = t.chatWelcome;
+  }
+}
+  
   // Settings ke buttons
   var backBtn = document.querySelector('.btn-back-settings');
   if (backBtn) backBtn.innerText = t.backBtn;
@@ -1867,21 +1881,16 @@ function applyUiLang(lang) {
 // ===== EXISTING VOICE SELECT MEIN HI DOOM vs FEMALE VOICE LOCK =====
 (function() {
   // यहाँ उन 2 Male Voices के नाम/कीवर्ड हैं जिन्हें आप Doom के लिए चालू रखना चाहते हैं
-  function isMaleVoiceText(text) {
-    var t = (text || '').toLowerCase();
-    return (
-      t.includes('male') ||
-      t.includes('man') ||
-      t.includes('doom') ||
-      t.includes('rohit') ||
-      t.includes('rishi') ||
-      t.includes('amit') ||
-      t.includes('rahul') ||
-      t.includes('deep') ||
-      t.includes('heavy')
-    );
-  }
-
+function isMaleVoiceText(text) {
+  var t = (text || '').toLowerCase();
+  return (
+    t.includes('male_classic') ||
+    t.includes('male_deep') ||
+    t.includes('male classic') ||
+    t.includes('male deep')
+  );
+}
+  
   function isDoomActive() {
     var avatarEl = document.querySelector('#avatarSelect, #charSelect, select[id*="avatar" i], select[id*="char" i]');
     if (avatarEl && avatarEl.value && avatarEl.value.toLowerCase().includes('doom')) return true;
