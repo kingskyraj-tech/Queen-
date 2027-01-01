@@ -549,7 +549,6 @@ nav,
           <option value="male_deep">9. Male Deep – भारी पुरुष आवाज़ (Male)</option>
         </select>
         <button type="button" class="btn" style="background:#334155;" onclick="testVoice()">🔊 इस आवाज़ को सुनें (Test Voice)</button>
-        <button type="button" class="btn" style="background:#0284c7;margin-top:6px;" onclick="openVoicePicker()">🎙️ आवाज़ चुनें (All Voices List)</button>
         
         <label><b>👑 कैरेक्टर अवतार चुनें (Avatar)</b></label>
         <select id="avatarSel">
@@ -1677,96 +1676,6 @@ function showVoiceToast(msg) {
   if (_vToastTimer) clearTimeout(_vToastTimer);
   _vToastTimer = setTimeout(function() { t.style.display = 'none'; }, 2000);
 }
-
-function openVoicePicker(forcedIsDoom) {
-  var avEl = document.getElementById('avatarSel');
-  var av = (avEl ? avEl.value : (localStorage.getItem('queen_avatar') || 'queen')).toLowerCase();
-  var isDoom = (typeof forcedIsDoom === 'boolean') ? forcedIsDoom : (av === 'doom');
-
-  var modal = document.getElementById('voicePickerModal');
-  var titleEl = document.getElementById('vpModalTitle');
-  var list = document.getElementById('voicePickerList');
-  if (!modal || !list) return;
-
-  if (titleEl) {
-    titleEl.innerText = isDoom
-      ? '🎤 Doom के लिए आवाज़ चुनें (8 या 9)'
-      : '🎤 Female Avatar के लिए आवाज़ चुनें (1 से 7)';
-  }
-
-  list.innerHTML = '';
-
-  // Sirf usi avatar ke liye sahi voices dikhao (baaki chhupa do)
-  var filteredVoices = ALL_VOICES_LIST.filter(function(v) {
-    return isDoom ? (v.gender === 'male') : (v.gender === 'female');
-  });
-
-  filteredVoices.forEach(function(v) {
-    var row = document.createElement('button');
-    row.type = 'button';
-    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;background:#0f172a;border:1px solid #334155;border-radius:10px;color:#fff;font-size:14px;text-align:left;cursor:pointer;';
-
-    row.innerHTML =
-      '<span style="flex:1;">' + v.label + '</span>' +
-      '<span class="vp-box" style="width:22px;height:22px;border-radius:6px;border:2px solid #38bdf8;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:transparent;color:#0f172a;font-weight:bold;"></span>';
-
-    row.onclick = function() {
-      // 1. Box ko ON (tick) dikhao
-      var box = row.querySelector('.vp-box');
-      if (box) {
-        box.style.background = '#22c55e';
-        box.style.borderColor = '#22c55e';
-        box.innerText = '✓';
-      }
-
-      // 2. Settings ke voice dropdown aur localStorage dono ko update karo
-      var vSel = document.getElementById('voicePreset');
-      if (vSel) vSel.value = v.id;
-      localStorage.setItem('queen_voice_preset', v.id);
-
-      // 3. Home page par na jaaye, turant sirf pop-up band ho jaaye
-      setTimeout(function() {
-        modal.style.display = 'none';
-      }, 150);
-    };
-
-    list.appendChild(row);
-  });
-
-  modal.style.display = 'flex';
-}
-
-function closeVoicePicker() {
-  // Compulsory mode: bina voice chune band nahi hoga
-}
-
-// Avatar badalte hi sirf tabhi Pop-up aaye jab galat voice pehle se select ho
-(function() {
-  var avSel = document.getElementById('avatarSel');
-  if (avSel) {
-    avSel.addEventListener('change', function() {
-      var av = (avSel.value || '').toLowerCase();
-      var vSel = document.getElementById('voicePreset');
-      var curVoice = (vSel ? vSel.value : (localStorage.getItem('queen_voice_preset') || 'priya')).toLowerCase();
-      var isMaleVoice = (curVoice === 'male_classic' || curVoice === 'male_deep');
-
-      // Avatar turant save rakho
-      localStorage.setItem('queen_avatar', av);
-
-      if (av === 'doom') {
-        // Doom chuna hai aur pehle se 1-7 (female) select hai -> Pop-up kholo
-        if (!isMaleVoice) {
-          openVoicePicker(true);
-        }
-      } else {
-        // Female avatar chuna hai aur pehle se 8-9 (male) select hai -> Pop-up kholo
-        if (isMaleVoice) {
-          openVoicePicker(false);
-        }
-      }
-    });
-  }
-})();
 
 // ===== A to Z COMPLETE APP LANGUAGE (Hindi / English / Hinglish) =====
 var FULL_UI_LANG = {
