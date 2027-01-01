@@ -626,14 +626,6 @@ nav,
   </div>
 </div>
 
-<!-- Compulsory Voice Picker Modal (Settings ke upar hi khulega) -->
-<div id="voicePickerModal" style="display:none;position:fixed;inset:0;background:rgba(10,15,30,0.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:10050;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;">
-  <div style="background:#1e293b;border:1px solid #38bdf8;border-radius:16px;padding:18px;width:100%;max-width:360px;max-height:80vh;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,0.6);">
-    <h3 id="vpModalTitle" style="margin:0 0 12px 0;font-size:17px;color:#38bdf8;text-align:center;">🎤 आवाज़ चुनें (Voice Select)</h3>
-    <div id="voicePickerList" style="display:flex;flex-direction:column;gap:10px;"></div>
-  </div>
-</div>
-
 <div id="voiceToast"></div>
 
   <div class="bottom-nav">
@@ -2193,12 +2185,28 @@ function isMaleVoiceText(text) {
     }, false);
   }, false);
 
-  // अगर Capacitor App प्लगइन उपलब्ध हो तो भी पकड़ो
-  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-    window.Capacitor.Plugins.App.addListener('backButton', function() {
-      goBackToHome();
-    });
-  }
+if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.addListener('backButton', function() {
+    var setPage = document.getElementById('settings');
+    var chatPage = document.getElementById('chat');
+    var routPage = document.getElementById('routine');
+    var isSubVisible =
+      (setPage && setPage.style.display !== 'none') ||
+      (chatPage && chatPage.style.display !== 'none') ||
+      (routPage && routPage.style.display !== 'none');
+
+    if (isSubVisible) {
+      if (typeof closeSettingsBack === 'function') {
+        closeSettingsBack();
+      } else if (typeof go === 'function') {
+        go('home');
+      }
+    } else {
+      window.Capacitor.Plugins.App.exitApp();
+    }
+  });
+}
+
 })();
   </script>
 </body>
