@@ -581,12 +581,6 @@ nav,
         <option value="hinglish">Hinglish</option>
     </select>
 
-    <label style="display:flex;align-items:center;gap:10px;margin-top:10px;">
-        <input type="checkbox" id="autoListenOn" style="width:20px;height:20px;" onchange="localStorage.setItem('queen_auto_listen', this.checked); if(this.checked && typeof startListeningRound === 'function'){ isConversing = true; startListeningRound(); } else { isConversing = false; }" />
-
-        <span id="lblAutoListen"><b>Auto-Listen Mode:</b> जवाब के बाद अपने आप फिर सुने</span>
-    </label>
-
     <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
         <b id="lblPerm">🔐 Phone Permissions (शॉर्टकट)</b>
         <button type="button" class="btn" style="background:#334155;" onclick="openNativePerm('dnd')">🔇 Silent / DND Permission</button>
@@ -2259,6 +2253,59 @@ function runQueenVoiceCommand(rawText) {
 })();
  
 })();
+    // ===== ONLY BUTTON MIC: Sirf Mic button dabane par ON/OFF hoga =====
+(function() {
+  window._btnMicAllowed = false;
+
+  // 1. Web Speech API lock
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR && SR.prototype && SR.prototype.start) {
+    var origStart = SR.prototype.start;
+    SR.prototype.start = function() {
+      if (!window._btnMicAllowed) {
+        try { this.stop(); } catch (e) {}
+        return;
+      }
+      return origStart.apply(this, arguments);
+    };
+  }
+
+  // 2. Capacitor SpeechRecognition lock (agar ho)
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+    var capSR = window.Capacitor.Plugins.SpeechRecognition;
+    if (typeof capSR.start === 'function') {
+      var origCapStart = capSR.start.bind(capSR);
+      capSR.start = function() {
+        if (!window._btnMicAllowed) return Promise.resolve();
+        return origCapStart.apply(this, arguments);
+      };
+    }
+  }
+
+  // 3. Sirf Mic / Orb button click par ON ya OFF toggle
+  document.addEventListener('click', function(e) {
+    var t = e.target;
+    if (!t) return;
+    var btn = t.closest ? t.closest('button, .orb, .mic-btn, [onclick*="listen"], [onclick*="mic"], [onclick*="Mic"]') : t;
+    if (!btn) return;
+    var info = ((btn.id || '') + ' ' + (btn.className || '') + ' ' + (btn.getAttribute('onclick') || '') + ' ' + (btn.innerText || '')).toLowerCase();
+    if (info.includes('mic') || info.includes('listen') || info.includes('orb') || info.includes('बोलने')) {
+      window._btnMicAllowed = !window._btnMicAllowed;
+      if (!window._btnMicAllowed && typeof releaseQueenMic === 'function') {
+        releaseQueenMic();
+      }
+    }
+  }, true);
+
+  // 4. App background mein jaate hi band
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      window._btnMicAllowed = false;
+      if (typeof releaseQueenMic === 'function') releaseQueenMic();
+    }
+  });
+})();
+ONLY BUTTON MIC
   </script>
 </body>
 </html>
