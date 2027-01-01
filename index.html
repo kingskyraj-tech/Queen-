@@ -1066,12 +1066,15 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
               stopAllVoice();
               return;
             }
+            // जवाब पूरा बोलने के बाद अपने आप अगली बारी सुनेगी (Continuous Talk)
             askAI(q, true);
           } else {
-            setTimeout(function() { if (isConversing) startListeningRound(); }, 500);
+            // अगर कुछ सुनाई न दे तो बिना टिंग-टोंग लूप के साफ़ बंद करो
+            stopAllVoice();
           }
         }).catch(function() {
-          if (isConversing) setTimeout(function() { if (isConversing) startListeningRound(); }, 800);
+          // एरर आने पर लगातार दोबारा शुरू (लूप) न हो, तुरंत बंद हो
+          stopAllVoice();
         });
       } else {
         isConversing = false;
@@ -2305,7 +2308,7 @@ function runQueenVoiceCommand(rawText) {
     }
   });
 })();
-ONLY BUTTON MIC
+    
   </script>
 </body>
 </html>
