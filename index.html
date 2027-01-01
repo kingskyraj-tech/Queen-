@@ -778,13 +778,6 @@ function go(id, isBack) {
     }
   }
 }
-    if (!isBack) {
-        if (pageHistory[pageHistory.length - 1] !== id) {
-            pageHistory.push(id);
-            history.pushState({ page: id }, '', '#' + id);
-        }
-    }
-}
 
 window.addEventListener('popstate', function(e) {
     if (pageHistory.length > 1) {
