@@ -2115,6 +2115,30 @@ if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App
     }
   });
 }
+// Smart Auto-Pause: App background mein jaate hi Mic band karna
+function releaseQueenMic() {
+  window.isConversing = false;
+  if (typeof isListening !== 'undefined') isListening = false;
+  try {
+    if (window.recognition && typeof window.recognition.stop === 'function') {
+      window.recognition.stop();
+    }
+    if (typeof recognition !== 'undefined' && recognition && typeof recognition.stop === 'function') {
+      recognition.stop();
+    }
+  } catch (e) {}
+  try {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition) {
+      window.Capacitor.Plugins.SpeechRecognition.stop();
+    }
+  } catch (e) {}
+}
+
+// Jab user Home dabaye ya dusre app (jaise Gemini) mein jaaye
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) releaseQueenMic();
+});
+window.addEventListener('blur', releaseQueenMic);
 
 })();
   </script>
