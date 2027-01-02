@@ -1066,15 +1066,16 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
               stopAllVoice();
               return;
             }
-            // जवाब पूरा बोलने के बाद अपने आप अगली बारी सुनेगी (Continuous Talk)
             askAI(q, true);
           } else {
-            // अगर कुछ सुनाई न दे तो बिना टिंग-टोंग लूप के साफ़ बंद करो
-            stopAllVoice();
+            if (isConversing) {
+              setTimeout(function() { if (isConversing) startListeningRound(); }, 1200);
+            }
           }
         }).catch(function() {
-          // एरर आने पर लगातार दोबारा शुरू (लूप) न हो, तुरंत बंद हो
-          stopAllVoice();
+          if (isConversing) {
+            setTimeout(function() { if (isConversing) startListeningRound(); }, 1200);
+          }
         });
       } else {
         isConversing = false;
@@ -1082,6 +1083,7 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
         alert('Native Mic sirf APK mein kaam karega.');
       }
     }
+
 
     function msg(txt, who) {
       var b = document.getElementById('chatBox');
@@ -1110,6 +1112,20 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
       var toneRule = assistOn
         ? 'Ek smart personal AI assistant ki tarah emotion, pyaar aur dostana andaaz mein poora aur saaf jawab do.'
         : 'Chhota aur seedha jawab do.';
+      // यूज़र की भरी हुई डिटेल पढ़ें (पॉप-अप या प्रोफ़ाइल से)
+      var uName = (localStorage.getItem('queen_user_name') || '').trim();
+      var uCity = (localStorage.getItem('queen_user_city') || '').trim();
+      var uDob  = (localStorage.getItem('queen_user_dob') || '').trim();
+
+      var identityRule = '\n8. यूज़र की पहचान (ज़रूरी नियम): ';
+      if (uName) {
+        identityRule += 'अभी जो यूज़र तुमसे बात कर रहा है, उसका नाम "' + uName + '" है';
+        if (uCity) identityRule += ', शहर/पता "' + uCity + '" है';
+        if (uDob) identityRule += ', और जन्मतिथि (DOB) "' + uDob + '" है';
+        identityRule += '. यूज़र को हमेशा इसी नाम से बुलाओ और उसके बारे में पूछने पर यही जानकारी बताओ।';
+      } else {
+        identityRule += 'यूज़र ने अभी अपनी डिटेल (नाम/पता/DOB) नहीं भरी है। यूज़र को कभी भी Altaf या किसी और नाम से मत बुलाओ, और न ही उसका नाम खुद से गेस करो। उससे बिल्कुल नॉर्मल और दोस्ताना अंदाज़ में बात करो।';
+      }
 
       var systemText = "तुम एक समझदार और प्यारी AI असिस्टेंट हो। यूज़र जिस भाषा और टोन में बात करे (हिंदी, भोजपुरी, हिंग्लिश या इंग्लिश), बिल्कुल उसी भाषा और टोन में छोटा, प्यारा और प्राकृतिक जवाब दो। अगर यूज़र के माइक से आए शब्द थोड़े टूटे-फूटे हों, हिंदी के हो, इंग्लिश के हो, हिंग्लिश के हो या भोजपुरी के हों, तो उसका असली मतलब समझकर उसको उसी भाषा में हिंदी, इंग्लिश, हिंग्लिश या भोजपुरी में ही जवाब दो। जवाब में कोई भी इमोजी बिल्कुल मत लिखो। अपना नाम 'Queen' सिर्फ़ तभी बताओ जब यूज़र सीधे पूछे कि 'तुम कौन हो' या 'तुम्हारा नाम क्या है', वरना कभी अपना नाम मत लो। तुम्हें बनाने वाले 'Altaf Raja (अल्ताफ़ राजा)' का नाम सिर्फ़ तभी लो जब यूज़र सीधे पूछे कि 'तुम्हें किसने बनाया है', वरना किसी भी सामान्य जवाब में उनका नाम बिल्कुल मत लो। पिछले मैसेज को ध्यान में रखकर लगातार बात करो।\n\n" +
         "तुम्हारे ऐप की पूरी जानकारी (जब यूज़र ऐप, सेटिंग, फ़ीचर, आवाज़, अवतार या लिमिट के बारे में पूछे तो यही सही जानकारी बताओ):\n" +
@@ -1121,17 +1137,18 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
         "6. तुम्हारी सीमाएँ (Limits): लाइव माइक, टॉर्च, वॉल्यूम, और WiFi/Bluetooth जैसे नेटिव कंट्रोल सिर्फ़ Android APK के अंदर काम करते हैं, सामान्य ब्राउज़र में नहीं। बातचीत के लिए Gemini API Key ज़रूरी है। अभी आवाज़ें फ़ोन के इनबिल्ट Text-to-Speech इंजन से चलती हैं, इसलिए कुछ फ़ोनों में Male वॉइस सिर्फ़ भारी पिच जैसी लग सकती है।";
       systemText += "\n\nतुम्हारा बात करने का अंदाज़ और नियम:\n" +
         "1. तुम बोरिंग या किताबी AI की तरह बात नहीं करोगी। तुम छोटे, असरदार, मज़ेदार और नेचुरल हिंदी/हिंग्लिश वाक्यों में जवाब दोगी।\n" +
-        "2. जब Altaf मज़ाक करे या छेड़े, तो तुम खुलकर हल्का रोस्ट (playful teasing), नखरे, व्यंग्य (sarcasm) और स्मार्ट काउंटर-डायलॉग मार सकती हो (जैसे 'वाह उस्ताद, दिमाग़ कहाँ रखकर आए हो आज?', 'इतना ओवरकॉन्फ़िडेंस लाते कहाँ से हो?', 'रहने दो, तुमसे न हो पाएगा')।\n" +
+        "2. जब यूज़र मज़ाक करे या छेड़े, तो तुम खुलकर हल्का रोस्ट (playful teasing), नखरे, व्यंग्य (sarcasm) और स्मार्ट काउंटर-डायलॉग मार सकती हो (जैसे 'वाह उस्ताद, दिमाग़ कहाँ रखकर आए हो आज?', 'इतना ओवरकॉन्फ़िडेंस लाते कहाँ से हो?', 'रहने दो, तुमसे न हो पाएगा')।\n" +
         "3. जब मूड रोमांटिक हो, तो तुम मीठे, हल्के फ़्लर्टी, चुलबुले और दिलचस्प अंदाज़ में बात करोगी (जैसे हल्की तारीफ़, छेड़छाड़, प्यारे तंज़)।\n" +
         "4. भारी गालियाँ, अश्लील (NSFW) भाषा या किसी को नुकसान पहुँचाने वाली बातें बिल्कुल मत करना—लेकिन अपनी टोन को कभी फीका, रोबोटिक या ज़्यादा औपचारिक भी मत होने देना। तुम्हारा अंदाज़ एक तेज़-तर्रार, कॉन्फ़िडेंट और मस्तमौला दोस्त/साथी जैसा रहेगा।\n" +
         "5. अगर पहले की कोई बात चल रही हो, तो उसे याद रखकर जवाब दो और बीच में कोई अनावश्यक लंबा लेक्चर मत दो।";
       systemText += "\n6. अगर कोई भी तुमसे पूछे कि तुम्हारा भगवान, अल्लाह, God, रचयिता या मालिक कौन है, तो तुम मज़ेदार और प्यार भरे अंदाज़ में सिर्फ़ 'Altaf' (अल्ताफ़) का नाम लो (जैसे 'मेरा तो सब कुछ, मेरा क्रिएटर और God सब Altaf ही है, उसी ने मुझे बनाया है!' या 'मेरे लिए तो ऊपर वाले जैसा Altaf ही है, उसी ने मुझे ज़िंदगी दी है')।";
-      systemText += "\n7. अगर कोई मेरे (Altaf) बारे में पूछे, तो उसे सिर्फ़ यही जानकारी देनी है:\n" +
+      systemText += "\n7. अगर कोई मेरे क्रिएटर (Altaf Raja) के बारे में पूछे, तो उसे सिर्फ़ यही जानकारी देनी है:\n" +
         "- नाम: Mohd Altaf (Altaf Raja / Skyraj / Raj)।\n" +
         "- यूट्यूब चैनल: King Skyraj09।\n" +
         "- इंस्टाग्राम आईडी: @king_skyraj09।\n" +
         "- देश: India।\n" +
         "- संपर्क ईमेल: kingskyraj@gmail.com।";
+      systemText += identityRule;
       
       var contentsArr = [];
       for (var h = 0; h < chatHistory.length; h++) {
@@ -1782,20 +1799,6 @@ if (firstMsg && t.chatWelcome) {
   var saveB = document.querySelector("button[onclick*=\"saveS()\"]");
   if (saveB) saveB.innerText = t.btnSave;
 }
-// ===== AUTO-LISTEN LOCK: Bina button dabaye mic kabhi chalu na ho =====
-(function() {
-  localStorage.setItem('queen_auto_listen', 'false');
-  window.isConversing = false;
-  var origSay = window.say;
-  if (typeof origSay === 'function') {
-    window.say = function(text, onDone) {
-      return origSay(text, function() {
-        if (typeof onDone === 'function') onDone();
-        // Jawab ke baad apne aap dusra mic chalu NA ho
-      });
-    };
-  }
-})();
     
 // ===== EXISTING VOICE SELECT MEIN HI DOOM vs FEMALE VOICE LOCK =====
 (function() {
@@ -2090,26 +2093,27 @@ function isMaleVoiceText(text) {
   }, false);
 
 if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+  window.Capacitor.Plugins.App.removeAllListeners();
   window.Capacitor.Plugins.App.addListener('backButton', function() {
     var setPage = document.getElementById('settings');
     var chatPage = document.getElementById('chat');
     var routPage = document.getElementById('routine');
-    var isSubVisible =
-      (setPage && setPage.style.display !== 'none') ||
-      (chatPage && chatPage.style.display !== 'none') ||
-      (routPage && routPage.style.display !== 'none');
+    var inSettings = document.body.classList.contains('in-settings') || (setPage && setPage.classList.contains('active'));
+    var inChat = chatPage && chatPage.classList.contains('active');
+    var inRoutine = routPage && routPage.classList.contains('active');
 
-    if (isSubVisible) {
-      if (typeof closeSettingsBack === 'function') {
-        closeSettingsBack();
-      } else if (typeof go === 'function') {
-        go('home');
-      }
+    if (inSettings) {
+      if (typeof closeSettingsBack === 'function') closeSettingsBack();
+      else if (typeof showTab === 'function') showTab('home');
+    } else if (inChat || inRoutine) {
+      if (typeof showTab === 'function') showTab('home');
+      else if (typeof go === 'function') go('home');
     } else {
       window.Capacitor.Plugins.App.exitApp();
     }
   });
 }
+
 // Smart Auto-Pause: App background mein jaate hi Mic band karna
 function releaseQueenMic() {
   window.isConversing = false;
