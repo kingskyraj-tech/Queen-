@@ -1104,9 +1104,19 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
 
     function callModel(modelName, q, key, cb) {
       var pref = getPrefLang();
-      var langRule = 'User jis bhasha mein sawaal pooche, usi bhasha mein jawab do.';
-      if (pref === 'bho-IN') langRule = 'User ne Bhojpuri language select ki hai. Hamesha pure aur pyaari Bhojpuri (Devanagari script) mein jawab do.';
-      else if (pref === 'hi-IN') langRule = 'Hamesha shuddh Devanagari Hindi script mein jawab do.';
+      var langRule = '';
+
+      if (!pref || pref === 'auto' || pref === 'Auto-Detect') {
+        langRule = 'AUTO-DETECT LANGUAGE RULE: Pehle dekho ki user ne is sawal mein kis bhasha (language) aur script ka use kiya hai (Hindi, English, Hinglish, Bhojpuri, Urdu, Bengali, Marathi, Gujarati, Tamil, Telugu, Punjabi, ya koi bhi duniya ki bhasha). HAMESHA usi exact bhasha aur script mein jawab do. Purani chat history ki bhasha ko mat follow karo—sirf current message ki bhasha follow karo.';
+      } else if (pref === 'bho-IN') {
+        langRule = 'STRICT LANGUAGE RULE: User ne Bhojpuri language select ki hai. Hamesha pure aur pyaari Bhojpuri (Devanagari script) mein jawab do. Hindi ya English mein mat bhatko.';
+      } else if (pref === 'hi-IN') {
+        langRule = 'STRICT LANGUAGE RULE: User ne Hindi language select ki hai. Hamesha shuddh aur natural Hindi (Devanagari script) mein jawab do.';
+      } else if (pref.indexOf('en') === 0) {
+        langRule = 'STRICT LANGUAGE RULE: The user has selected English. ALWAYS reply strictly in natural, fluent English ONLY. Do NOT use Hindi words or Devanagari script in your response, even if previous messages in chatHistory were in Hindi.';
+      } else {
+        langRule = 'STRICT LANGUAGE RULE: User ne language code "' + pref + '" select kiya hai. Hamesha usi bhasha aur usi ki natural script mein jawab do—Hindi mein bilkul mat badlo.';
+      }
 
       var assistOn = localStorage.getItem('queen_assistant_mode') !== '0';
       var toneRule = assistOn
@@ -1149,7 +1159,8 @@ try { history.replaceState({ page: 'home' }, '', '#home'); } catch(e) {}
         "- देश: India।\n" +
         "- संपर्क ईमेल: kingskyraj@gmail.com।";
       systemText += identityRule;
-      
+      systemText = langRule + "\n\n" + systemText + "\n\n" + langRule;
+
       var contentsArr = [];
       for (var h = 0; h < chatHistory.length; h++) {
         contentsArr.push(chatHistory[h]);
